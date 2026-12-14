@@ -1,3 +1,5 @@
+import { TZDate } from "@date-fns/tz";
+
 export const TIME_ZONES = [
   { id: "Europe/Kaliningrad", label: "Калининград" },
   { id: "Europe/Moscow", label: "Москва" },
@@ -136,6 +138,17 @@ export function formatWeekTitle(startIso: string, endIso: string): string {
   }
 
   return `${startLabel} ${startIso.slice(0, 4)} – ${endLabel} ${endIso.slice(0, 4)}`;
+}
+
+/** Стенные дата и время в поясе человека как мгновение UTC. */
+export function zonedWallTime(
+  isoDate: string,
+  hour: number,
+  minute: number,
+  timeZone: string,
+): Date {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new TZDate(year, month - 1, day, hour, minute, timeZone);
 }
 
 export function formatIsoDate(instant: Date, timeZone: string): string {
