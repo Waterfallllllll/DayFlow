@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/layout/empty-state";
+import { zoneScrollClassName } from "@/components/layout/page-shell";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/components/ui/sonner";
+import { DayProgress } from "@/features/habits/components/day-progress";
+import { HabitDialog } from "@/features/habits/components/habit-dialog";
+import {
+  habitView,
+  previewHabits,
+  toggleCompletedOn,
+} from "@/features/habits/preview";
+import type { HabitDraft, HabitFormValues } from "@/features/habits/types";
+import { cn } from "@/components/ui/cn";
+
+const rowClassName =
+  "border-b border-border transition-colors duration-state-change ease-state-change hover:bg-surface-hover active:bg-surface-active";
+
+export function TodayHabitList({
+  className,
+  todayIso,
+}: {
+  className: string;
+  todayIso: string;
+}) {
+  const [habits, setHabits] = useState<HabitDraft[]>(() => previewHabits(todayIso));
+  const [flashId, setFlashId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!flashId) return;
+    const timer = window.setTimeout(() => setFlashId(null), 1200);
+    return () => window.clearTimeout(timer);
+  }, [flashId]);
+
+  const active = habits.filter((habit) => !habit.archived);
+  const today = active
+    .filter((habit) => habitView(habit, todayIso).scheduledToday)
+    .sort((a, b) => a.position - b.position);
+  const completed = today.filter(
+    (habit) => habitView(habit, todayIso).completedToday,
+  ).length;
+
+  function toggle(id: string) {
+    setHabits((current) =>
+      current.map((habit) =>
+        habit.id === id
+          ? { ...habit, completedOn: toggleCompletedOn(habit.completedOn, todayIso) }
+          : habit,
+      ),
+    );
+  }
+
+  function addHabit(values: HabitFormValues) {
+    const id = crypto.randomUUID();
+    setHabits((current) => [
+      ...current,
+      {
+        id,
+        ...values,
+        archived: false,
+        completedOn: [],
+        position: current.reduce((max, habit) => Math.max(max, habit.position), 0) + 1,
+      },
+    ]);
+    setFlashId(id);
+    toast("Привычка добавлена");
+  }
+
+  let body;
+  if (active.length === 0) {
+    body = (
+      <EmptyState
+        message="На сегодня привычек нет."
+        action={
+          <HabitDialog
+            mode="create"
+            activeCount={0}
+            onSave={addHabit}
+            trigger={<Button variant="primary">Добавить привычку</Button>}
+          />
+        }
+      />
+    );
+  } else if (today.length === 0) {
+    body = (
+      <EmptyState
+        message="Сегодня по расписанию пусто."
+        action={
+          <Button variant="secondary" asChild>
+            <Link href="/habits">Управлять привычками</Link>
+          </Button>
+        }
+      />
+    );
+  } else {
+    body = (
+      <>
+        <DayProgress completed={completed} scheduled={today.length} />
+        <ul className="mt-4">
+          {today.map((habit) => {
+            const view = habitView(habit, todayIso);
+            const state = view.completedToday ? "выполнено" : "не выполнено";
+            return (
+              <li key={habit.id}>
+                <div
+                  className={cn(
+                    rowClassName,
+                    "flex items-center",
+                    flashId === habit.id && "dayflow-row-flash",
+                  )}
+                >
+                  <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3">
+                    <Checkbox
+                      checked={view.completedToday}
+                      aria-label={`${habit.title}, ${state}`}
+                      onChange={() => toggle(habit.id)}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-row-title" aria-hidden="true">
+                      {habit.title}
+                    </span>
+                  </label>
+                  <span className="shrink-0 text-data">
+                    <span className="sr-only">Серия </span>
+                    {view.streak}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="pt-4">
+          <Button variant="secondary" asChild>
+            <Link href="/habits">Управлять привычками</Link>
+          </Button>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <section aria-labelledby="today-heading" className={className}>
+      <h2 id="today-heading" className="text-zone-title">
+        Сегодня
+      </h2>
+      <div className={zoneScrollClassName}>{body}</div>
+    </section>
+  );
+}

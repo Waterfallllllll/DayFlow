@@ -363,3 +363,54 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+.dayflow-progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: 999px;
+  background: var(--border);
+  block-size: 2px;
+  inline-size: 100%;
+}
+
+.dayflow-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.dayflow-progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 999px;
+  transition: inline-size var(--motion-duration-progress) var(--motion-ease-progress);
+}
+
+.dayflow-progress::-moz-progress-bar {
+  background: var(--primary);
+  border-radius: 999px;
+  transition: inline-size var(--motion-duration-progress) var(--motion-ease-progress);
+}
+
+@keyframes dayflow-row-flash {
+  from {
+    background-color: var(--success-wash);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+.dayflow-row-flash {
+  animation: dayflow-row-flash var(--motion-duration-success-flash)
+    var(--motion-ease-success-flash) both;
+}
+
+@media (forced-colors: active) {
+  .dayflow-checkbox {
+    appearance: auto;
+  }
+
+  .dayflow-checkbox-icon {
+    display: none;
+  }
+}

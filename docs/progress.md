@@ -78,3 +78,35 @@
 - `src/features/news/components/news-skeleton.tsx`
 - `src/server/user/demo-profile.ts`
 - `docs/TECHNICAL_SPECIFICATION.md`
+
+## 2026-12-14 — Вёрстка привычек
+
+На главной вместо пустого состояния показан список на сегодня: полоса «сделано из запланированных», строки с чекбоксом и серией, ссылка «Управлять привычками». Пустые тексты «На сегодня привычек нет.» и «Сегодня по расписанию пусто.» остаются, если список пуст. Отметка меняет чекбокс, счётчик и серию сразу, без тоста.
+
+Страница `/habits`: активные строки с точкой, серией, неделей и месяцем, действия «Изменить» и «Архивировать». Архив свёрнут и появляется, когда в нём есть привычки. «Вернуть» и «Удалить навсегда» — только оттуда. Диалог привычки общий для главной и `/habits`: название, заметка, пять цветов, каждый день или дни недели. `/habits/[id]` — сетка 30 дней: запланированный день — кнопка, незапланированный — тихий маркер.
+
+Числа считает `src/features/habits/domain/stats.ts` по правилам серии и знаменателя. Списки пока из статического набора seed (вода, прогулка, чтение, тренировка) и живут в памяти страницы до перезагрузки. База, сохранение и тесты серии — следующие пункты плана.
+
+Новых переменных окружения нет.
+
+### Файлы
+
+- `src/app/page.tsx`
+- `src/app/globals.css`
+- `src/app/habits/page.tsx`
+- `src/app/habits/days.ts`
+- `src/app/habits/[id]/page.tsx`
+- `src/app/habits/[id]/not-found.tsx`
+- `src/components/ui/checkbox.tsx`
+- `src/features/calendar/domain/time.ts`
+- `src/features/habits/types.ts`
+- `src/features/habits/preview.ts`
+- `src/features/habits/domain/civil-date.ts`
+- `src/features/habits/domain/schedule.ts`
+- `src/features/habits/domain/stats.ts`
+- `src/features/habits/components/today-habits.tsx`
+- `src/features/habits/components/today-habit-list.tsx`
+- `src/features/habits/components/day-progress.tsx`
+- `src/features/habits/components/habit-dialog.tsx`
+- `src/features/habits/components/habit-manager.tsx`
+- `src/features/habits/components/habit-history.tsx`

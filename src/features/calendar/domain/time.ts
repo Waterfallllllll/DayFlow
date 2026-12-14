@@ -49,6 +49,21 @@ export function formatHomeDate(instant: Date, timeZone: string): string {
   return `${weekday}, ${day} ${month}`;
 }
 
+export function formatDayMonth(isoDate: string, timeZone: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const instant = new Date(Date.UTC(year, month - 1, day, 12));
+  const parts = new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "long",
+    timeZone,
+  }).formatToParts(instant);
+
+  const dayLabel = part(parts, "day");
+  const monthLabel = part(parts, "month").toLocaleLowerCase("ru-RU");
+
+  return `${dayLabel} ${monthLabel}`;
+}
+
 export function formatIsoDate(instant: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     year: "numeric",

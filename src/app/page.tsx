@@ -27,7 +27,7 @@ export default function Home() {
       }
     >
       <Suspense fallback={<HabitsSkeleton className={habitsZoneClassName} />}>
-        <TodayHabits className={habitsZoneClassName} />
+        <TodayHabitsSlot className={habitsZoneClassName} />
       </Suspense>
       <Suspense fallback={<AgendaSkeleton className={agendaZoneClassName} />}>
         <Agenda className={agendaZoneClassName} />
@@ -37,6 +37,12 @@ export default function Home() {
       </Suspense>
     </PageShell>
   );
+}
+
+async function TodayHabitsSlot({ className }: { className: string }) {
+  const clock = await getHomeClock(DEMO_TIMEZONE);
+
+  return <TodayHabits className={className} todayIso={clock.isoDate} />;
 }
 
 async function HeaderClock() {
