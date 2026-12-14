@@ -1,0 +1,29 @@
+---
+description: Слои, границы модулей, Server Actions и доступ к данным DayFlow
+globs: "{src,app,prisma}/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Архитектура DayFlow
+
+Модульный монолит: Next.js, PostgreSQL, Prisma. Модули: `habits`, `calendar`, `news`, `adaptation`.
+
+Слои сверху вниз: Server Component и клиентский жест, Server Action со схемой Zod и `ActionResult`, чистый домен, Prisma.
+
+- React не импортирует Prisma. Домен не импортирует React, Prisma, `next/cache` и `next/navigation`.
+- Файл с Prisma начинается с `import "server-only"`.
+- Единственная связь модулей: `news` → `adaptation`. Привычки и календарь веса не читают и друг друга не импортируют.
+- Привычка не является сигналом интереса к новостям.
+- Персональные чтения главной не оборачивай в `use cache`. Они внутри `Suspense` и каждый раз читают базу.
+- Публичных Route Handlers нет. RSS вызывает `refreshFeeds`, не открытие страницы.
+- Клиент Prisma один: `src/server/db.ts`. Пользователя берёт `getDemoUser()`. Во вход Server Action `userId` не клади.
+- Стенное время собирает только `calendar/domain/time.ts`. Компоненты не вызывают `toLocaleString`.
+- Веса — целые миллидоли от 200 до 2500, старт 1000. Шаги и ранжирование — раздел 16 ТЗ. Журнал хранит старое значение, новое и причину.
+
+```ts
+// Плохо: компонент сам считает вес
+import { prisma } from "@/server/db";
+
+// Хорошо: действие возвращает ActionResult, вес считает adaptation
+const result = await recordArticleSignal({ articleId, signal: "SAVE" });
+```

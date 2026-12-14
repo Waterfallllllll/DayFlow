@@ -36,3 +36,27 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+<!-- BEGIN:dayflow -->
+
+# DayFlow
+
+Персональная страница: привычки, ближайшие события и лента новостей. Подробные правила лежат в `.cursor/rules/`. Перед задачей прочитай каждый файл из таблицы, чьё условие совпало. Одно изменение часто требует нескольких правил сразу.
+
+Три блока Next.js выше остаются в этом файле. Их заново записывает `next dev`, в `.cursor/rules/` их не переносить.
+
+## Оглавление правил
+
+| Когда | Задача | Правило |
+| --- | --- | --- |
+| Нужно выбрать источник правды или документы спорят | Поведение, схема, сигналы, приёмка, каталоги, внешний вид | `.cursor/rules/product-docs.mdc` |
+| Появляется или меняется код модулей, действий, Prisma | Куда класть файл, слои, импорты, кэш, ранжирование | `.cursor/rules/architecture.mdc` |
+| Меняется то, что видит человек | Вёрстка, токены, тексты, состояния кнопок и списков | `.cursor/rules/design-system.mdc` |
+| Хочется добавить экран, библиотеку или интеграцию | Проверка, что это всё ещё одна персональная страница | `.cursor/rules/scope.mdc` |
+| Начинается фича, рефакторинг или исправление бага | Ветка, worktree, коммиты, вопрос про слияние | `.cursor/rules/git-workflow.mdc` |
+| Пишутся или уже существуют тесты | Новый функционал и правка старого поведения | `.cursor/rules/testing.mdc` |
+| Задача сделана и код работает, пора отчитываться | Проверки, `docs/progress.md`, безопасность, схема базы | `.cursor/rules/task-completion.mdc` |
+
+Правила с `globs` подключаются сами, когда открыты подходящие файлы. Если условие из таблицы уже наступило, а файл правила в контекст не попал, прочитай его явно.
+
+<!-- END:dayflow -->
