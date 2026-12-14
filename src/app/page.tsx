@@ -33,7 +33,7 @@ export default function Home() {
         <AgendaSlot className={agendaZoneClassName} />
       </Suspense>
       <Suspense fallback={<NewsSkeleton className={newsZoneClassName} />}>
-        <RankedNews className={newsZoneClassName} />
+        <NewsSlot className={newsZoneClassName} />
       </Suspense>
     </PageShell>
   );
@@ -55,6 +55,14 @@ async function AgendaSlot({ className }: { className: string }) {
       hour={clock.hour}
       minute={clock.minute}
     />
+  );
+}
+
+async function NewsSlot({ className }: { className: string }) {
+  const clock = await getHomeClock(DEMO_TIMEZONE);
+
+  return (
+    <RankedNews className={className} timeZone={DEMO_TIMEZONE} nowIso={clock.nowIso} />
   );
 }
 

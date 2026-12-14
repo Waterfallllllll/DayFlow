@@ -1,13 +1,14 @@
-import { zoneScrollClassName } from "@/components/layout/page-shell";
+import { NewsFeedPanel } from "@/features/news/components/news-feed-panel";
+import type { TimeZoneId } from "@/features/calendar/domain/time";
 
-export function RankedNews({ className }: { className: string }) {
-  return (
-    <section aria-labelledby="news-heading" className={className}>
-      <h2 id="news-heading" className="text-zone-title">
-        Новости
-      </h2>
-      <p className="mt-2 text-meta text-muted">Фильтр не меняет предпочтения</p>
-      <div className={zoneScrollClassName} />
-    </section>
-  );
+export function RankedNews({
+  className,
+  timeZone,
+  nowIso,
+}: {
+  className: string;
+  timeZone: TimeZoneId;
+  nowIso: string;
+}) {
+  return <NewsFeedPanel className={className} timeZone={timeZone} nowIso={nowIso} />;
 }

@@ -148,3 +148,34 @@ export function formatIsoDate(instant: Date, timeZone: string): string {
 
   return `${part(parts, "year")}-${part(parts, "month")}-${part(parts, "day")}`;
 }
+
+function shiftCivilDate(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days));
+  const nextYear = shifted.getUTCFullYear();
+  const nextMonth = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const nextDay = String(shifted.getUTCDate()).padStart(2, "0");
+
+  return `${nextYear}-${nextMonth}-${nextDay}`;
+}
+
+/** Время публикации в поясе человека: «18:40», «вчера, 09:15» или «14 декабря, 18:40». */
+export function formatPublishedAt(
+  publishedIso: string,
+  nowIso: string,
+  timeZone: string,
+): string {
+  const published = new Date(publishedIso);
+  const now = new Date(nowIso);
+  const time = formatClock(
+    hourInTimeZone(published, timeZone),
+    minuteInTimeZone(published, timeZone),
+  );
+  const publishedDay = formatIsoDate(published, timeZone);
+  const today = formatIsoDate(now, timeZone);
+
+  if (publishedDay === today) return time;
+  if (publishedDay === shiftCivilDate(today, -1)) return `вчера, ${time}`;
+
+  return `${formatDayMonth(publishedDay, timeZone)}, ${time}`;
+}

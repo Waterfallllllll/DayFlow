@@ -17,6 +17,7 @@ export async function getHomeClock(timeZone: string) {
     greeting: greetingForHour(hour),
     dateLabel: formatHomeDate(now, timeZone),
     isoDate: formatIsoDate(now, timeZone),
+    nowIso: now.toISOString(),
     hour,
     minute: minuteInTimeZone(now, timeZone),
   };
