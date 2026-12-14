@@ -46,3 +46,35 @@
 - `src/app/layout.tsx`
 - `package.json`
 - `package-lock.json`
+
+## 2026-12-14 — Оболочка главной
+
+Сверстана главная: шапка с приветствием по местному часу в `Europe/Moscow` и полной датой, кнопки «Персонализация» и «Настройки», три зоны линиями. Пустая база показывает «На сегодня привычек нет.» и «Ближайших событий нет.» с одним действием у каждой. Шире 1024 px верхний ряд — привычки `1.4fr` и повестка не уже 320 px, лента снизу. При высоте от 800 px холст занимает `100dvh`, списки привычек и новостей прокручиваются внутри. До 1024 px одна колонка с зазором 32 px и прокруткой страницы. Ссылки «Персонализация», «Открыть календарь» и «Сегодня» ведут на каркас маршрутов. Диалоги привычки и события, сохранение имени и пояс ещё не подключены.
+
+Новых переменных окружения нет.
+
+### Файлы
+
+- `src/app/page.tsx`
+- `src/app/error.tsx`
+- `src/app/globals.css`
+- `src/app/habits/page.tsx`
+- `src/app/calendar/page.tsx`
+- `src/app/adaptation/page.tsx`
+- `src/components/layout/page-shell.tsx`
+- `src/components/layout/page-header.tsx`
+- `src/components/layout/home-clock.tsx`
+- `src/components/layout/settings-dialog.tsx`
+- `src/components/layout/empty-state.tsx`
+- `src/components/layout/skeleton-rows.tsx`
+- `src/components/layout/section-page.tsx`
+- `src/features/calendar/domain/time.ts`
+- `src/features/calendar/server/home-clock.ts`
+- `src/features/calendar/components/agenda.tsx`
+- `src/features/calendar/components/agenda-skeleton.tsx`
+- `src/features/habits/components/today-habits.tsx`
+- `src/features/habits/components/habits-skeleton.tsx`
+- `src/features/news/components/ranked-news.tsx`
+- `src/features/news/components/news-skeleton.tsx`
+- `src/server/user/demo-profile.ts`
+- `docs/TECHNICAL_SPECIFICATION.md`

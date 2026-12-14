@@ -2,6 +2,7 @@
 @import "sonner/dist/styles.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant tall (@media (min-height: 800px));
 
 /*
   Токены из docs/Design.md. Имена ТЗ §7.1 совпадают по значению:
