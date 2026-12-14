@@ -1,4 +1,6 @@
-// Таблицы приложения добавляются следующей миграцией.
+// Таблицы раздела 14 ТЗ. CHECK весов, интервала события и прочих ограничений,
+// которые Prisma 7.10 не выражает в схеме, лежат в SQL-миграции.
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -6,4 +8,226 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum HabitColor {
+  MOSS
+  AMBER
+  BLUE
+  ROSE
+  VIOLET
+}
+
+enum HabitSchedule {
+  DAILY
+  WEEKDAYS
+}
+
+enum EventCategory {
+  WORK
+  PERSONAL
+  HEALTH
+  FOCUS
+}
+
+enum ArticleOrigin {
+  FEED
+  SEED
+}
+
+/// Жесты статьи, ручная установка веса и сброс. Раздел 17 ТЗ.
+enum Signal {
+  OPEN
+  READ
+  SAVE
+  UNSAVE
+  HIDE
+  UNHIDE
+  MANUAL
+  RESET
+}
+
+enum WeightClip {
+  NONE
+  STEP
+  DAILY_CAP
+  WEIGHT_BOUND
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  email       String   @unique @db.VarChar(120)
+  displayName String   @db.VarChar(40)
+  timezone    String   @db.VarChar(64)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  habits         Habit[]
+  events         Event[]
+  articleStates  ArticleState[]
+  interactions   UserInteraction[]
+  preferences    UserPreference[]
+  adaptationLogs AdaptationLog[]
+}
+
+model Habit {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @db.Uuid
+  title      String        @db.VarChar(80)
+  note       String?       @db.VarChar(240)
+  color      HabitColor
+  schedule   HabitSchedule
+  weekdays   Int           @db.SmallInt
+  archivedAt DateTime?     @db.Timestamptz(3)
+  position   Int
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @db.Timestamptz(3)
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completions HabitCompletion[]
+
+  @@index([userId, archivedAt, position])
+}
+
+model HabitCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  habitId     String   @db.Uuid
+  completedOn DateTime @db.Date
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, completedOn])
+}
+
+model Event {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @db.Uuid
+  title       String        @db.VarChar(120)
+  description String?       @db.VarChar(2000)
+  startsAt    DateTime      @db.Timestamptz(3)
+  endsAt      DateTime      @db.Timestamptz(3)
+  allDay      Boolean
+  category    EventCategory
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startsAt])
+}
+
+model NewsCategory {
+  id        String @id @db.VarChar(32)
+  title     String @db.VarChar(40)
+  sortOrder Int    @db.SmallInt
+
+  sources        NewsSource[]
+  articles       NewsArticle[]
+  preferences    UserPreference[]
+  adaptationLogs AdaptationLog[]
+}
+
+model NewsSource {
+  id            String    @id @default(uuid()) @db.Uuid
+  categoryId    String    @db.VarChar(32)
+  name          String    @db.VarChar(80)
+  siteUrl       String    @db.VarChar(300)
+  feedUrl       String    @unique @db.VarChar(300)
+  enabled       Boolean
+  lastSuccessAt DateTime? @db.Timestamptz(3)
+  lastAttemptAt DateTime? @db.Timestamptz(3)
+  lastError     String?   @db.VarChar(300)
+
+  category NewsCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  articles NewsArticle[]
+}
+
+model NewsArticle {
+  id           String        @id @default(uuid()) @db.Uuid
+  sourceId     String        @db.Uuid
+  categoryId   String        @db.VarChar(32)
+  externalGuid String        @db.VarChar(500)
+  canonicalUrl String        @unique @db.VarChar(500)
+  title        String        @db.VarChar(300)
+  summary      String        @db.VarChar(600)
+  publishedAt  DateTime      @db.Timestamptz(3)
+  origin       ArticleOrigin
+  titleKey     String        @db.VarChar(180)
+  fetchedAt    DateTime      @db.Timestamptz(3)
+
+  source         NewsSource        @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  category       NewsCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  states         ArticleState[]
+  interactions   UserInteraction[]
+  adaptationLogs AdaptationLog[]
+
+  @@unique([sourceId, externalGuid])
+  @@index([categoryId, publishedAt(sort: Desc)])
+  @@index([publishedAt(sort: Desc)])
+}
+
+model ArticleState {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  articleId String    @db.Uuid
+  openedAt  DateTime? @db.Timestamptz(3)
+  readAt    DateTime? @db.Timestamptz(3)
+  savedAt   DateTime? @db.Timestamptz(3)
+  hiddenAt  DateTime? @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+  @@index([userId, savedAt])
+  @@index([userId, hiddenAt])
+}
+
+model UserInteraction {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  articleId String?  @db.Uuid
+  signal    Signal
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article NewsArticle? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model UserPreference {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  categoryId String   @db.VarChar(32)
+  weight     Int
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category NewsCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, categoryId])
+}
+
+model AdaptationLog {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @db.Uuid
+  categoryId   String     @db.VarChar(32)
+  articleId    String?    @db.Uuid
+  signal       Signal
+  oldWeight    Int
+  newWeight    Int
+  appliedDelta Int
+  reason       String     @db.VarChar(300)
+  clip         WeightClip
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category NewsCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  article  NewsArticle? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, categoryId, createdAt])
 }
