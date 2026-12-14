@@ -21,3 +21,28 @@
 ### Переменные окружения
 
 Новых переменных нет.
+
+## 2026-12-14 — Примитивы интерфейса
+
+Собраны кнопка, диалог, подтверждение, лист, поле, тост и скелетон в `src/components/ui/`. Кнопка: primary, secondary, danger, занятое и отключённое состояние. Диалог и лист держат фокус и закрываются по Escape, возвращая его на кнопку открытия. Подтверждение не закрывается по клику на фон, фокус сначала на «Отмена». Поле связывает подпись, ввод и текст ошибки. Тост оформлен токенами DayFlow. Скелетон объявляет подпись для вспомогательных технологий.
+
+Зависимости: `radix-ui`, `sonner`, `clsx`, `tailwind-merge`. Новых переменных окружения нет.
+
+### Файлы
+
+- `src/components/ui/button.tsx`
+- `src/components/ui/dialog.tsx`
+- `src/components/ui/alert-dialog.tsx`
+- `src/components/ui/sheet.tsx`
+- `src/components/ui/field.tsx`
+- `src/components/ui/field-context.tsx`
+- `src/components/ui/input.tsx`
+- `src/components/ui/textarea.tsx`
+- `src/components/ui/label.tsx`
+- `src/components/ui/skeleton.tsx`
+- `src/components/ui/sonner.tsx`
+- `src/components/ui/cn.ts`
+- `src/app/globals.css`
+- `src/app/layout.tsx`
+- `package.json`
+- `package-lock.json`

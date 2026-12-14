@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "sonner/dist/styles.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -204,4 +205,160 @@
     transition-property: color, background-color, border-color, outline-color,
       text-decoration-color, fill, stroke, opacity !important;
   }
+
+  [data-sonner-toast] {
+    transition-duration: 16ms !important;
+  }
+}
+
+@keyframes dayflow-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dayflow-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dayflow-dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-shift);
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes dayflow-dialog-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 var(--motion-shift);
+  }
+}
+
+@keyframes dayflow-sheet-in-right {
+  from {
+    opacity: 0;
+    translate: var(--motion-shift) 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes dayflow-sheet-out-right {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  to {
+    opacity: 0;
+    translate: var(--motion-shift) 0;
+  }
+}
+
+.dayflow-overlay {
+  background-color: oklch(0 0 0 / 35%);
+}
+
+.dayflow-overlay[data-state="open"] {
+  animation: dayflow-fade-in var(--motion-duration-surface-enter)
+    var(--motion-ease-surface-enter) both;
+}
+
+.dayflow-overlay[data-state="closed"] {
+  animation: dayflow-fade-out var(--motion-duration-surface-exit)
+    var(--motion-ease-surface-exit) both;
+}
+
+.dayflow-dialog[data-state="open"] {
+  animation: dayflow-dialog-in var(--motion-duration-surface-enter)
+    var(--motion-ease-surface-enter) both;
+}
+
+.dayflow-dialog[data-state="closed"] {
+  animation: dayflow-dialog-out var(--motion-duration-surface-exit)
+    var(--motion-ease-surface-exit) both;
+}
+
+.dayflow-sheet[data-state="open"] {
+  animation: dayflow-sheet-in-right var(--motion-duration-surface-enter)
+    var(--motion-ease-surface-enter) both;
+}
+
+.dayflow-sheet[data-state="closed"] {
+  animation: dayflow-sheet-out-right var(--motion-duration-surface-exit)
+    var(--motion-ease-surface-exit) both;
+}
+
+/* Sonner вставляет свои стили после наших, поэтому перебиваем их явно. */
+[data-sonner-toaster] {
+  --normal-bg: var(--surface) !important;
+  --normal-text: var(--on-surface) !important;
+  --normal-border: var(--border) !important;
+  --border-radius: 10px !important;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--on-surface) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 16px 40px oklch(0 0 0 / 35%) !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-title] {
+  font-weight: 500 !important;
+  line-height: 20px !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-description] {
+  color: var(--muted) !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+[data-sonner-toaster] [data-icon] {
+  display: none;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-button] {
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  border-radius: 6px !important;
+  height: 36px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 20px !important;
+}
+
+[data-sonner-toast]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
