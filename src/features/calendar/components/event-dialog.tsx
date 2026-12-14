@@ -7,17 +7,8 @@ import {
   type FormEvent,
   type RefObject,
 } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button, buttonClassName } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/components/ui/cn";
 import {
@@ -437,24 +428,16 @@ function DeleteEventButton({
   onDelete: () => void;
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      title="Удалить событие?"
+      description={`«${title}» пропадёт из календаря. В течение 8 секунд его можно вернуть.`}
+      confirmLabel="Удалить событие"
+      onConfirm={onDelete}
+      trigger={
         <Button type="button" variant="danger" className="mr-auto">
           Удалить событие
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogTitle>Удалить событие?</AlertDialogTitle>
-        <AlertDialogDescription>
-          «{title}» пропадёт из календаря. В течение 8 секунд его можно вернуть.
-        </AlertDialogDescription>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
-          <AlertDialogAction variant="danger" onClick={onDelete}>
-            Удалить событие
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+    />
   );
 }

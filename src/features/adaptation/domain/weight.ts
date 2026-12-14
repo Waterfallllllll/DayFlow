@@ -5,13 +5,13 @@ import {
   WEIGHT_STEP,
 } from "@/features/adaptation/domain/constants";
 
-/** Подпись веса из миллидолей: 1000 → «1,00», 1180 → «1,18». */
+/** Подпись веса из миллидолей, два знака: 1000 → «1,00», 1048 → «1,05». */
 export function formatMilliweight(value: number): string {
   const negative = value < 0;
-  const absolute = Math.abs(Math.trunc(value));
-  const units = Math.trunc(absolute / 1000);
-  const hundredths = Math.trunc((absolute % 1000) / 10);
-  const text = `${units},${String(hundredths).padStart(2, "0")}`;
+  const hundredths = Math.round(Math.abs(Math.trunc(value)) / 10);
+  const units = Math.trunc(hundredths / 100);
+  const fraction = hundredths % 100;
+  const text = `${units},${String(fraction).padStart(2, "0")}`;
 
   return negative ? `-${text}` : text;
 }

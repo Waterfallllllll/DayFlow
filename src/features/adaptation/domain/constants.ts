@@ -3,6 +3,10 @@ export const WEIGHT_MIN = 200;
 export const WEIGHT_MAX = 2500;
 export const WEIGHT_INITIAL = 1000;
 export const WEIGHT_STEP = 50;
+export const LEARNING_RATE_NUMERATOR = 3;
+export const LEARNING_RATE_DENOMINATOR = 5;
+export const STEP_CLAMP = 250;
+export const DAILY_ABS_CAP = 800;
 
 export const RECENCY_12H = 1000;
 export const RECENCY_48H = 850;

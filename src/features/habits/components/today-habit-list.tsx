@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/sonner";
 import { DayProgress } from "@/features/habits/components/day-progress";
 import { HabitDialog } from "@/features/habits/components/habit-dialog";
+import { useHabitMark } from "@/features/habits/components/use-habit-mark";
 import {
   habitView,
   previewHabits,
@@ -29,6 +30,7 @@ export function TodayHabitList({
 }) {
   const [habits, setHabits] = useState<HabitDraft[]>(() => previewHabits(todayIso));
   const [flashId, setFlashId] = useState<string | null>(null);
+  const { pendingKey, run } = useHabitMark();
 
   useEffect(() => {
     if (!flashId) return;
@@ -45,12 +47,18 @@ export function TodayHabitList({
   ).length;
 
   function toggle(id: string) {
-    setHabits((current) =>
-      current.map((habit) =>
-        habit.id === id
-          ? { ...habit, completedOn: toggleCompletedOn(habit.completedOn, todayIso) }
-          : habit,
-      ),
+    const snapshot = habits;
+    void run(
+      id,
+      () =>
+        setHabits((current) =>
+          current.map((habit) =>
+            habit.id === id
+              ? { ...habit, completedOn: toggleCompletedOn(habit.completedOn, todayIso) }
+              : habit,
+          ),
+        ),
+      () => setHabits(snapshot),
     );
   }
 
@@ -105,7 +113,7 @@ export function TodayHabitList({
             const view = habitView(habit, todayIso);
             const state = view.completedToday ? "выполнено" : "не выполнено";
             return (
-              <li key={habit.id}>
+              <li key={habit.id} aria-busy={pendingKey === habit.id || undefined}>
                 <div
                   className={cn(
                     rowClassName,

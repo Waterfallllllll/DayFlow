@@ -25,7 +25,7 @@ export function ArticleRow({
   weightLabel: string;
   publishedLabel: string;
   flash: boolean;
-  onOpen: () => void;
+  onOpen: () => boolean;
   onRead: () => void;
   onToggleSaved: () => void;
   onHide: () => void;
@@ -40,7 +40,9 @@ export function ArticleRow({
               target="_blank"
               rel="noopener noreferrer"
               className="text-row-title"
-              onClick={onOpen}
+              onClick={(event) => {
+                if (!onOpen()) event.preventDefault();
+              }}
             >
               {article.title}
               <span className="sr-only">, новая вкладка</span>

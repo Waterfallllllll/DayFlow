@@ -2,17 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
 import { HabitDialog } from "@/features/habits/components/habit-dialog";
 import { habitView, previewHabits } from "@/features/habits/preview";
@@ -205,23 +196,13 @@ function HabitRow({
             onSave={onSave}
             trigger={<Button variant="secondary">Изменить</Button>}
           />
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="secondary">Архивировать</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogTitle>Архивировать?</AlertDialogTitle>
-              <AlertDialogDescription>
-                История сохранится.
-              </AlertDialogDescription>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Отмена</AlertDialogCancel>
-                <AlertDialogAction variant="danger" onClick={onArchive}>
-                  Архивировать
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <ConfirmDialog
+            title="Архивировать?"
+            description="История сохранится."
+            confirmLabel="Архивировать"
+            onConfirm={onArchive}
+            trigger={<Button variant="secondary">Архивировать</Button>}
+          />
         </div>
       </div>
     </li>
@@ -236,22 +217,12 @@ function DeleteHabitDialog({
   onDelete: () => void;
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="danger">Удалить навсегда</Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogTitle>Удалить навсегда?</AlertDialogTitle>
-        <AlertDialogDescription>
-          История отметок привычки «{title}» пропадёт.
-        </AlertDialogDescription>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
-          <AlertDialogAction variant="danger" onClick={onDelete}>
-            Удалить навсегда
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      title="Удалить навсегда?"
+      description={`История отметок привычки «${title}» пропадёт.`}
+      confirmLabel="Удалить навсегда"
+      onConfirm={onDelete}
+      trigger={<Button variant="danger">Удалить навсегда</Button>}
+    />
   );
 }

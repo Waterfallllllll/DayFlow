@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { acceptPreview } from "@/components/ui/preview-action";
 import { toast } from "@/components/ui/sonner";
 import {
   blankEvent,
@@ -73,6 +74,10 @@ export function useCalendarEvents(todayIso: string) {
       action: {
         label: "Вернуть",
         onClick: () => {
+          if (!acceptPreview().ok) {
+            toast("Не удалось вернуть");
+            return;
+          }
           const restoredId = crypto.randomUUID();
           setEvents((current) => [...current, { ...event, id: restoredId }]);
           setFlashId(restoredId);

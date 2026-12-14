@@ -205,3 +205,36 @@
 
 Учебные заголовки заменены на обычные материалы по семи категориям. В сравнении под заголовком видна категория, поэтому сдвиг порядка можно прочитать без знания устройства ленты. Те же заголовки стоят на главной.
 
+## 2026-12-15 — Обратная связь
+
+Отметка привычки на главной и в сетке 30 дней сразу меняет чекбокс, счётчик и серию. Пока запись идёт, строка или день заняты, повторный клик не считается. Если запись не проходит, числа возвращаются и появляется тост «Не удалось сохранить отметку. Повторите.» Успех отметки тост не показывает.
+
+Архив привычки, удаление навсегда, удаление события и сброс весов спрашивают подтверждение. Кнопка согласия занята, пока нет ответа, и не выполняет действие раньше согласия. Escape закрывает подтверждение и возвращает фокус на кнопку, которая его открыла. «Отмена» получает фокус первой.
+
+Жест по новости считает шаг веса: сохранение `1,00 → 1,18`, скрытие `1,00 → 0,76`, чтение `1,00 → 1,05`. Тост называет старое и новое значение и ведёт «Подробнее» на `/adaptation`. Скрытие восемь секунд предлагает «Отменить»: отмена возвращает строку и делает симметричный шаг. Суточный лимит и границы диапазона объясняются в том же тосте. Ошибка жеста возвращает кнопки и вес.
+
+На главной в таб-порядке один день месяца или недели. Стрелки переходят к соседним дням. Дальше идут события повестки, чипы и кнопки новости.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/components/ui/confirm-dialog.tsx`
+- `src/components/ui/preview-action.ts`
+- `src/features/adaptation/domain/constants.ts`
+- `src/features/adaptation/domain/reasons.ts`
+- `src/features/adaptation/domain/signal.ts`
+- `src/features/adaptation/domain/signal.test.ts`
+- `src/features/adaptation/domain/weight.ts`
+- `src/features/adaptation/components/adaptation-board.tsx`
+- `src/features/calendar/components/event-dialog.tsx`
+- `src/features/calendar/components/mini-month.tsx`
+- `src/features/calendar/components/use-calendar-events.ts`
+- `src/features/habits/components/habit-history.tsx`
+- `src/features/habits/components/habit-manager.tsx`
+- `src/features/habits/components/today-habit-list.tsx`
+- `src/features/habits/components/use-habit-mark.ts`
+- `src/features/news/components/article-row.tsx`
+- `src/features/news/components/news-feed-panel.tsx`
+- `src/features/news/domain/ledger.ts`
+

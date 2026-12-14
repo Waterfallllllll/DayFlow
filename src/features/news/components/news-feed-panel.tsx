@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { zoneScrollClassName } from "@/components/layout/page-shell";
@@ -12,14 +13,19 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { acceptPreview } from "@/components/ui/preview-action";
 import { toast } from "@/components/ui/sonner";
+import {
+  shouldExplainWeight,
+  type AppliedSignal,
+  type ArticleSignal,
+} from "@/features/adaptation/domain/signal";
+import { formatMilliweight, weightToast } from "@/features/adaptation/domain/weight";
 import { formatPublishedAt, type TimeZoneId } from "@/features/calendar/domain/time";
 import { ArticleRow } from "@/features/news/components/article-row";
 import { savedArticles, visibleFeed } from "@/features/news/domain/feed";
-import {
-  INITIAL_WEIGHT_LABEL,
-  NEWS_CATEGORY_LABEL,
-} from "@/features/news/domain/labels";
+import { applyCategorySignal, initialWeightLedger, type WeightLedger } from "@/features/news/domain/ledger";
+import { NEWS_CATEGORY_LABEL } from "@/features/news/domain/labels";
 import { previewArticles } from "@/features/news/preview";
 import {
   EMPTY_ARTICLE_FLAGS,
@@ -28,6 +34,8 @@ import {
   type NewsArticleDraft,
   type NewsCategory,
 } from "@/features/news/types";
+
+const ACTION_ERROR = "Не удалось выполнить действие. Повторите.";
 
 const REFRESH_COOLDOWN_MS = 60_000;
 const REFRESH_PENDING_MS = 600;
@@ -44,12 +52,16 @@ export function NewsFeedPanel({
   timeZone: TimeZoneId;
   nowIso: string;
 }) {
+  const router = useRouter();
   const [articles] = useState<NewsArticleDraft[]>(() => previewArticles(nowIso));
   const [flags, setFlags] = useState<Record<string, ArticleFlags>>({});
+  const [ledger, setLedger] = useState<WeightLedger>(initialWeightLedger);
   const [category, setCategory] = useState<NewsCategory | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [flashId, setFlashId] = useState<string | null>(null);
   const refreshedAt = useRef<number | null>(null);
+  const flagsRef = useRef(flags);
+  const ledgerRef = useRef(ledger);
 
   useEffect(() => {
     if (!flashId) return;
@@ -84,11 +96,57 @@ export function NewsFeedPanel({
     return flags[id] ?? EMPTY_ARTICLE_FLAGS;
   }
 
-  function patchFlags(id: string, patch: Partial<ArticleFlags>) {
-    setFlags((current) => {
-      const previous = current[id] ?? EMPTY_ARTICLE_FLAGS;
-      return { ...current, [id]: { ...previous, ...patch } };
-    });
+  function writeFlags(next: Record<string, ArticleFlags>) {
+    flagsRef.current = next;
+    setFlags(next);
+  }
+
+  function writeLedger(next: WeightLedger) {
+    ledgerRef.current = next;
+    setLedger(next);
+  }
+
+  function explain(category: NewsCategory, change: AppliedSignal) {
+    if (!shouldExplainWeight(change)) return;
+    toast(
+      weightToast(
+        NEWS_CATEGORY_LABEL[category],
+        change.oldWeight,
+        change.newWeight,
+        change.reason,
+      ),
+      {
+        action: {
+          label: "Подробнее",
+          onClick: () => router.push("/adaptation"),
+        },
+      },
+    );
+  }
+
+  function commitSignal(
+    id: string,
+    category: NewsCategory,
+    signal: ArticleSignal,
+    patch: Partial<ArticleFlags>,
+  ): AppliedSignal | null {
+    const previousFlags = flagsRef.current;
+    const previousLedger = ledgerRef.current;
+    const current = previousFlags[id] ?? EMPTY_ARTICLE_FLAGS;
+    writeFlags({ ...previousFlags, [id]: { ...current, ...patch } });
+    const next = applyCategorySignal(previousLedger, category, signal);
+    if (!acceptPreview().ok) {
+      writeFlags(previousFlags);
+      writeLedger(previousLedger);
+      toast(ACTION_ERROR);
+      return null;
+    }
+    writeLedger(next.ledger);
+    return next.change;
+  }
+
+  function findArticle(id: string) {
+    return articles.find((article) => article.id === id);
   }
 
   function refresh() {
@@ -104,25 +162,79 @@ export function NewsFeedPanel({
     setRefreshing(true);
   }
 
+  function openArticle(id: string): boolean {
+    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
+    if (current.opened) return true;
+    const article = findArticle(id);
+    if (!article) return false;
+    const change = commitSignal(id, article.category, "OPEN", { opened: true });
+    if (!change) return false;
+    explain(article.category, change);
+    return true;
+  }
+
+  function markRead(id: string) {
+    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
+    if (current.read) return;
+    const article = findArticle(id);
+    if (!article) return;
+    const change = commitSignal(id, article.category, "READ", { read: true });
+    if (!change) return;
+    explain(article.category, change);
+  }
+
+  function toggleSaved(id: string) {
+    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
+    const article = findArticle(id);
+    if (!article) return;
+    const nextSaved = !current.saved;
+    const change = commitSignal(
+      id,
+      article.category,
+      nextSaved ? "SAVE" : "UNSAVE",
+      { saved: nextSaved },
+    );
+    if (!change) return;
+    setFlashId(id);
+    explain(article.category, change);
+  }
+
+  function undoHide(id: string, previous: ArticleFlags) {
+    const article = findArticle(id);
+    if (!article) return;
+    const previousFlags = flagsRef.current;
+    const previousLedger = ledgerRef.current;
+    writeFlags({ ...previousFlags, [id]: previous });
+    const next = applyCategorySignal(previousLedger, article.category, "UNHIDE");
+    if (!acceptPreview().ok) {
+      writeFlags(previousFlags);
+      writeLedger(previousLedger);
+      toast(ACTION_ERROR);
+      return;
+    }
+    writeLedger(next.ledger);
+    setFlashId(id);
+    explain(article.category, next.change);
+  }
+
   function hide(id: string) {
-    const previous = articleFlags(id);
-    patchFlags(id, { hidden: true });
+    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
+    if (current.hidden) return;
+    const article = findArticle(id);
+    if (!article) return;
+    const change = commitSignal(id, article.category, "HIDE", {
+      hidden: true,
+      saved: false,
+    });
+    if (!change) return;
+    explain(article.category, change);
     toast("Материал скрыт", {
       duration: 8000,
       action: {
         label: "Отменить",
-        onClick: () => {
-          setFlags((current) => ({ ...current, [id]: previous }));
-          setFlashId(id);
-        },
+        onClick: () => undoHide(id, current),
       },
     });
-  }
-
-  function toggleSaved(id: string) {
-    const nextSaved = !articleFlags(id).saved;
-    patchFlags(id, { saved: nextSaved });
-    setFlashId(id);
   }
 
   return (
@@ -163,15 +275,15 @@ export function NewsFeedPanel({
                       key={article.id}
                       article={article}
                       flags={articleFlags(article.id)}
-                      weightLabel={INITIAL_WEIGHT_LABEL}
+                      weightLabel={formatMilliweight(ledger[article.category].weight)}
                       publishedLabel={formatPublishedAt(
                         article.publishedAt,
                         nowIso,
                         timeZone,
                       )}
                       flash={flashId === article.id}
-                      onOpen={() => patchFlags(article.id, { opened: true })}
-                      onRead={() => patchFlags(article.id, { read: true })}
+                      onOpen={() => openArticle(article.id)}
+                      onRead={() => markRead(article.id)}
                       onToggleSaved={() => toggleSaved(article.id)}
                       onHide={() => hide(article.id)}
                     />
@@ -219,11 +331,11 @@ export function NewsFeedPanel({
                 key={article.id}
                 article={article}
                 flags={articleFlags(article.id)}
-                weightLabel={INITIAL_WEIGHT_LABEL}
+                weightLabel={formatMilliweight(ledger[article.category].weight)}
                 publishedLabel={formatPublishedAt(article.publishedAt, nowIso, timeZone)}
                 flash={flashId === article.id}
-                onOpen={() => patchFlags(article.id, { opened: true })}
-                onRead={() => patchFlags(article.id, { read: true })}
+                onOpen={() => openArticle(article.id)}
+                onRead={() => markRead(article.id)}
                 onToggleSaved={() => toggleSaved(article.id)}
                 onHide={() => hide(article.id)}
               />

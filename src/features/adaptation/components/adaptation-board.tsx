@@ -1,17 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
 import { formatPublishedAt, type TimeZoneId } from "@/features/calendar/domain/time";
 import {
@@ -246,23 +237,13 @@ export function AdaptationBoard({
         <Button variant="secondary" pending={restoring} onClick={restoreHidden}>
           Вернуть скрытые новости
         </Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="danger">Сбросить предпочтения</Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogTitle>Сбросить предпочтения?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Все веса вернутся к 1,00. Скрытые материалы останутся скрытыми.
-            </AlertDialogDescription>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Отмена</AlertDialogCancel>
-              <AlertDialogAction variant="danger" onClick={resetWeights}>
-                Сбросить предпочтения
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          title="Сбросить предпочтения?"
+          description="Все веса вернутся к 1,00. Скрытые материалы останутся скрытыми."
+          confirmLabel="Сбросить предпочтения"
+          onConfirm={resetWeights}
+          trigger={<Button variant="danger">Сбросить предпочтения</Button>}
+        />
       </div>
     </div>
   );

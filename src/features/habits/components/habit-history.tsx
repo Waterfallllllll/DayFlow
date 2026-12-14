@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHabitMark } from "@/features/habits/components/use-habit-mark";
 import { habitHistory, habitView, toggleCompletedOn } from "@/features/habits/preview";
 import { WEEKDAY_OPTIONS, type HabitCalendarDay, type HabitDraft } from "@/features/habits/types";
 import { cn } from "@/components/ui/cn";
@@ -15,15 +16,22 @@ export function HabitHistory({
   days: HabitCalendarDay[];
 }) {
   const [current, setCurrent] = useState(habit);
+  const { pendingKey, run } = useHabitMark();
   const view = habitView(current, todayIso);
   const cells = habitHistory(current, days, todayIso);
   const leading = cells[0]?.weekday ?? 0;
 
   function toggleDay(iso: string) {
-    setCurrent((previous) => ({
-      ...previous,
-      completedOn: toggleCompletedOn(previous.completedOn, iso),
-    }));
+    const snapshot = current;
+    void run(
+      iso,
+      () =>
+        setCurrent((previous) => ({
+          ...previous,
+          completedOn: toggleCompletedOn(previous.completedOn, iso),
+        })),
+      () => setCurrent(snapshot),
+    );
   }
 
   return (
@@ -48,6 +56,7 @@ export function HabitHistory({
               key={cell.iso}
               type="button"
               aria-pressed={cell.completed}
+              aria-busy={pendingKey === cell.iso || undefined}
               aria-current={cell.isToday ? "date" : undefined}
               aria-label={`${cell.label}, ${cell.completed ? "выполнено" : "не выполнено"}`}
               onClick={() => toggleDay(cell.iso)}
