@@ -1,0 +1,88 @@
+import { addIsoDays } from "@/features/calendar/domain/dates";
+import type { CalendarEvent } from "@/features/calendar/types";
+
+/** Временные события вёрстки, пока календарь не читает базу. */
+export function previewEvents(todayIso: string): CalendarEvent[] {
+  const tomorrow = addIsoDays(todayIso, 1);
+
+  return [
+    {
+      id: "preview-focus",
+      title: "Фокус",
+      description: "",
+      allDay: true,
+      category: "FOCUS",
+      startDate: todayIso,
+      startHour: 0,
+      startMinute: 0,
+      endDate: todayIso,
+      endHour: 0,
+      endMinute: 0,
+    },
+    {
+      id: "preview-call",
+      title: "Созвон",
+      description: "",
+      allDay: false,
+      category: "WORK",
+      startDate: todayIso,
+      startHour: 16,
+      startMinute: 0,
+      endDate: todayIso,
+      endHour: 17,
+      endMinute: 0,
+    },
+    {
+      id: "preview-notes",
+      title: "Заметки",
+      description: "",
+      allDay: false,
+      category: "FOCUS",
+      startDate: tomorrow,
+      startHour: 6,
+      startMinute: 30,
+      endDate: tomorrow,
+      endHour: 7,
+      endMinute: 15,
+    },
+    {
+      id: "preview-doctor",
+      title: "Врач",
+      description: "",
+      allDay: false,
+      category: "HEALTH",
+      startDate: tomorrow,
+      startHour: 10,
+      startMinute: 0,
+      endDate: tomorrow,
+      endHour: 11,
+      endMinute: 0,
+    },
+    {
+      id: "preview-lunch",
+      title: "Обед",
+      description: "",
+      allDay: false,
+      category: "PERSONAL",
+      startDate: tomorrow,
+      startHour: 12,
+      startMinute: 0,
+      endDate: tomorrow,
+      endHour: 13,
+      endMinute: 0,
+    },
+    {
+      id: "preview-letters",
+      title: "Письма",
+      description: "",
+      allDay: false,
+      category: "WORK",
+      startDate: tomorrow,
+      startHour: 15,
+      startMinute: 0,
+      endDate: tomorrow,
+      endHour: 16,
+      endMinute: 30,
+    },
+  ];
+}

@@ -30,7 +30,7 @@ export default function Home() {
         <TodayHabitsSlot className={habitsZoneClassName} />
       </Suspense>
       <Suspense fallback={<AgendaSkeleton className={agendaZoneClassName} />}>
-        <Agenda className={agendaZoneClassName} />
+        <AgendaSlot className={agendaZoneClassName} />
       </Suspense>
       <Suspense fallback={<NewsSkeleton className={newsZoneClassName} />}>
         <RankedNews className={newsZoneClassName} />
@@ -43,6 +43,19 @@ async function TodayHabitsSlot({ className }: { className: string }) {
   const clock = await getHomeClock(DEMO_TIMEZONE);
 
   return <TodayHabits className={className} todayIso={clock.isoDate} />;
+}
+
+async function AgendaSlot({ className }: { className: string }) {
+  const clock = await getHomeClock(DEMO_TIMEZONE);
+
+  return (
+    <Agenda
+      className={className}
+      todayIso={clock.isoDate}
+      hour={clock.hour}
+      minute={clock.minute}
+    />
+  );
 }
 
 async function HeaderClock() {

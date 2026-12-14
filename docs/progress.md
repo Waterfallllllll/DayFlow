@@ -110,3 +110,40 @@
 - `src/features/habits/components/habit-dialog.tsx`
 - `src/features/habits/components/habit-manager.tsx`
 - `src/features/habits/components/habit-history.tsx`
+
+## 2026-12-14 — Вёрстка календаря
+
+Страница `/calendar` показывает месяц, неделю и день. Вид и дата живут в адресе: `view=month|week|day` и `date=YYYY-MM-DD`. Неизвестный параметр возвращает месяц и сегодняшний день. Обновление страницы сохраняет вид и дату.
+
+Месяц — сетка с понедельника, до трёх названий и «+N». Клик по пустому дню открывает этот день. Неделя и день — часы с 07:00 до 22:00. Событие за окном прижато к краю и перечислено целиком. Наложение рисуется соседними колонками. Клик по пустому часу открывает диалог с этим часом и концом через час.
+
+Диалог: название, «Весь день», дата тремя списками, час и минуты с шагом 15, категория с точкой и подписью, описание. Сохранение проверяет длину, интервал и 14 суток. Удаление сначала спрашивает подтверждение. Тост «Вернуть» на 8 секунд создаёт событие с новым id и теми же полями.
+
+На главной широкая повестка — мини-месяц и четыре ближайших события, чьё окончание ещё не прошло. Узкая — полоса текущей недели и три события. Пустой список — «Ближайших событий нет.»
+
+События пока из набора в памяти страницы и не переживают перезагрузку. Главная и `/calendar` не делят состояние. База — следующий пункт плана.
+
+Арифметика дат — `date-fns` и `@date-fns/tz` в UTC-полдень. Подписи времени только в `time.ts`. Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `package.json`
+- `package-lock.json`
+- `src/app/page.tsx`
+- `src/app/calendar/page.tsx`
+- `src/components/ui/select.tsx`
+- `src/features/calendar/types.ts`
+- `src/features/calendar/preview.ts`
+- `src/features/calendar/domain/dates.ts`
+- `src/features/calendar/domain/events.ts`
+- `src/features/calendar/domain/labels.ts`
+- `src/features/calendar/domain/query.ts`
+- `src/features/calendar/domain/time.ts`
+- `src/features/calendar/server/home-clock.ts`
+- `src/features/calendar/components/agenda.tsx`
+- `src/features/calendar/components/calendar-board.tsx`
+- `src/features/calendar/components/event-dialog.tsx`
+- `src/features/calendar/components/mini-month.tsx`
+- `src/features/calendar/components/month-grid.tsx`
+- `src/features/calendar/components/time-grid.tsx`
+- `src/features/calendar/components/use-calendar-events.ts`

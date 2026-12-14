@@ -34,6 +34,19 @@ export function hourInTimeZone(instant: Date, timeZone: string): number {
   return hour === 24 ? 0 : hour;
 }
 
+export function minuteInTimeZone(instant: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    minute: "2-digit",
+    timeZone,
+  }).formatToParts(instant);
+
+  return Number(part(parts, "minute"));
+}
+
+export function formatClock(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 export function formatHomeDate(instant: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("ru-RU", {
     weekday: "long",
@@ -62,6 +75,67 @@ export function formatDayMonth(isoDate: string, timeZone: string): string {
   const monthLabel = part(parts, "month").toLocaleLowerCase("ru-RU");
 
   return `${dayLabel} ${monthLabel}`;
+}
+
+function civilInstant(isoDate: string): Date {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 12));
+}
+
+/** Полная дата уже собранного календарного дня: «понедельник, 14 декабря». */
+export function formatCivilDate(isoDate: string): string {
+  const parts = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).formatToParts(civilInstant(isoDate));
+
+  const weekday = part(parts, "weekday").toLocaleLowerCase("ru-RU");
+  const day = part(parts, "day");
+  const month = part(parts, "month").toLocaleLowerCase("ru-RU");
+
+  return `${weekday}, ${day} ${month}`;
+}
+
+export function formatWeekdayShort(isoDate: string): string {
+  const parts = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "short",
+    timeZone: "UTC",
+  }).formatToParts(civilInstant(isoDate));
+
+  return part(parts, "weekday").replace(".", "").toLocaleLowerCase("ru-RU");
+}
+
+export function formatMonthTitle(isoDate: string): string {
+  const parts = new Intl.DateTimeFormat("ru-RU", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatToParts(civilInstant(isoDate));
+
+  const month = part(parts, "month").toLocaleLowerCase("ru-RU");
+  const year = part(parts, "year");
+
+  return `${month} ${year}`;
+}
+
+export function formatWeekTitle(startIso: string, endIso: string): string {
+  const sameMonth = startIso.slice(0, 7) === endIso.slice(0, 7);
+
+  if (sameMonth) {
+    const startDay = Number(startIso.slice(8, 10));
+    return `${startDay}–${formatDayMonth(endIso, "UTC")}`;
+  }
+
+  const startLabel = formatDayMonth(startIso, "UTC");
+  const endLabel = formatDayMonth(endIso, "UTC");
+
+  if (startIso.slice(0, 4) === endIso.slice(0, 4)) {
+    return `${startLabel} – ${endLabel}`;
+  }
+
+  return `${startLabel} ${startIso.slice(0, 4)} – ${endLabel} ${endIso.slice(0, 4)}`;
 }
 
 export function formatIsoDate(instant: Date, timeZone: string): string {
