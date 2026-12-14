@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DayFlow
 
-## Getting Started
+Персональная страница на один день: привычки, ближайшие события и лента. Этот шаг поднимает локальный PostgreSQL и клиент Prisma. Таблицы и начальные данные подключаются следующими шагами.
 
-First, run the development server:
+## Требования
+
+- Node.js 20.9 или новее. Установленный Next.js 16.5.1 требует `>=20.9.0`. Prisma ORM 7.10 запускается на Node.js 20.19, 22.12 и новее 22-й ветки, либо на 24 и новее.
+- Docker с Compose. Локальная база — контейнер `postgres:16-alpine`.
+
+## Локальный запуск
+
+Пароль в примерах ниже годится только для машины разработчика. На хостинге задайте отдельный `DATABASE_URL`, его нет в репозитории.
 
 ```bash
+docker compose up -d
+copy .env.example .env
+npm install
+npm run db:migrate
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`copy` — команда Windows. На macOS и Linux: `cp .env.example .env`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Файл `.env` нужен до `npm install`: `postinstall` вызывает `prisma generate` и читает `DATABASE_URL`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Откройте `http://localhost:3000`.
 
-## Learn More
+Для разработки новая миграция создаётся командой `npx prisma migrate dev`. `npm run db:migrate` применяет уже записанные миграции (`prisma migrate deploy`). Сейчас в репозитории одна пустая миграция подключения, без таблиц приложения.
 
-To learn more about Next.js, take a look at the following resources:
+## Переменные окружения
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`.env.example`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+DATABASE_URL=postgresql://dayflow:dayflow@localhost:5432/dayflow
+DEMO_USER_EMAIL=demo@dayflow.local
+```
 
-## Deploy on Vercel
+| Переменная | Назначение |
+| --- | --- |
+| `DATABASE_URL` | Подключение Prisma и адаптера `pg` к локальной базе Compose |
+| `DEMO_USER_EMAIL` | Почта демонстрационного пользователя. Запись в базе появится вместе с seed |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Скрипты
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Скрипт | Назначение |
+| --- | --- |
+| `db:up` | `docker compose up -d` |
+| `db:migrate` | Применить миграции |
+| `postinstall` | `prisma generate` |

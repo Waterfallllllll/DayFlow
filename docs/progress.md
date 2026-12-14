@@ -238,3 +238,33 @@
 - `src/features/news/components/news-feed-panel.tsx`
 - `src/features/news/domain/ledger.ts`
 
+## 2026-12-15 — PostgreSQL и Prisma
+
+Поднят PostgreSQL 16 и подключён Prisma ORM 7.10 с адаптером `@prisma/adapter-pg`. Клиент — обычный `PrismaClient` в `src/server/db.ts`. Генератор пишет клиент в `src/generated/prisma/`, этот каталог в git не входит. `postinstall` вызывает `prisma generate`.
+
+Compose поднимает `postgres:16-alpine`: база `dayflow`, пользователь `dayflow`, порт 5432. Пустая миграция `20261215000000_init` только отмечает подключение. После `npm run db:migrate` в `public` есть служебная таблица `_prisma_migrations` и нет таблиц приложения.
+
+На этой машине нет Docker, поэтому миграция проверена на PostgreSQL 16.16 из официальных бинарников (`%LOCALAPPDATA%\Dayflow`). `npm run db:up` заработает, когда появится Docker. Перед этим локальный сервер нужно остановить: оба слушают порт 5432.
+
+### Файлы
+
+- `docker-compose.yml`
+- `.env.example`
+- `.gitignore`
+- `eslint.config.mjs`
+- `package.json`
+- `package-lock.json`
+- `prisma.config.ts`
+- `prisma/schema.prisma`
+- `prisma/migrations/migration_lock.toml`
+- `prisma/migrations/20261215000000_init/migration.sql`
+- `src/server/db.ts`
+- `README.md`
+
+### Переменные окружения
+
+- `DATABASE_URL` — подключение к локальной базе. Значение для машины разработчика лежит в `.env.example`.
+- `DEMO_USER_EMAIL` — почта демонстрационного пользователя. Запись в базе появится вместе с seed.
+
+`.env` в gitignore. Пароль хостинга в репозиторий не кладётся.
+
