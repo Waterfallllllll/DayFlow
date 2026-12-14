@@ -194,8 +194,16 @@ export function AdaptationBoard({
 
       <div>
         <div className="grid gap-6 md:grid-cols-2">
-          <ComparisonList title="При ваших весах" articles={rankedNow} />
-          <ComparisonList title="При весе 1,00" articles={rankedInitial} />
+          <ComparisonList
+            title="При ваших весах"
+            articles={rankedNow}
+            categoryTitle={(categoryId) => titleById.get(categoryId) ?? categoryId}
+          />
+          <ComparisonList
+            title="При весе 1,00"
+            articles={rankedInitial}
+            categoryTitle={(categoryId) => titleById.get(categoryId) ?? categoryId}
+          />
         </div>
         <p className="mt-3 text-meta text-muted">
           Это одни и те же материалы. Слева они стоят по вашим весам, справа — при весе
@@ -263,9 +271,11 @@ export function AdaptationBoard({
 function ComparisonList({
   title,
   articles,
+  categoryTitle,
 }: {
   title: string;
   articles: AdaptationArticle[];
+  categoryTitle: (categoryId: string) => string;
 }) {
   return (
     <section className="min-w-0">
@@ -277,7 +287,10 @@ function ComparisonList({
             className="flex gap-3 border-b border-border py-2"
           >
             <span className="text-data text-muted">{index + 1}</span>
-            <span className="min-w-0 text-row-title">{article.title}</span>
+            <div className="min-w-0">
+              <p className="text-row-title">{article.title}</p>
+              <p className="text-meta text-muted">{categoryTitle(article.categoryId)}</p>
+            </div>
           </li>
         ))}
       </ol>
