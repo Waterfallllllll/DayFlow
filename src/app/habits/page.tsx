@@ -4,7 +4,8 @@ import { SkeletonRows } from "@/components/layout/skeleton-rows";
 import { Button } from "@/components/ui/button";
 import { HabitManager } from "@/features/habits/components/habit-manager";
 import { getHomeClock } from "@/features/calendar/server/home-clock";
-import { DEMO_TIMEZONE } from "@/server/user/demo-profile";
+import { getHabitList } from "@/features/habits/server/queries";
+import { getDemoUser } from "@/server/user/get-demo-user";
 
 export default function HabitsPage() {
   return (
@@ -20,9 +21,11 @@ export default function HabitsPage() {
 }
 
 async function HabitManagerSection() {
-  const clock = await getHomeClock(DEMO_TIMEZONE);
+  const user = await getDemoUser();
+  const clock = await getHomeClock(user.timezone);
+  const habits = await getHabitList();
 
-  return <HabitManager todayIso={clock.isoDate} />;
+  return <HabitManager todayIso={clock.isoDate} habits={habits} />;
 }
 
 function HabitsPageFallback() {

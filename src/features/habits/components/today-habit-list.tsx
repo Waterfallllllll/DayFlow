@@ -8,14 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/sonner";
 import { DayProgress } from "@/features/habits/components/day-progress";
-import { HabitDialog } from "@/features/habits/components/habit-dialog";
-import { useHabitMark } from "@/features/habits/components/use-habit-mark";
 import {
-  habitView,
-  previewHabits,
-  toggleCompletedOn,
-} from "@/features/habits/preview";
+  HabitDialog,
+  habitSaveFailure,
+} from "@/features/habits/components/habit-dialog";
+import { useHabitMark } from "@/features/habits/components/use-habit-mark";
+import { usePropState } from "@/features/habits/components/use-prop-state";
+import { weekdayIndex } from "@/features/habits/domain/civil-date";
+import { isWeekdayScheduled } from "@/features/habits/domain/schedule";
+import { createHabit, toggleHabitCompletion } from "@/features/habits/server/actions";
 import type { HabitDraft, HabitFormValues } from "@/features/habits/types";
+import { habitView, toggleCompletedOn } from "@/features/habits/view";
 import { cn } from "@/components/ui/cn";
 
 const rowClassName =
@@ -24,11 +27,16 @@ const rowClassName =
 export function TodayHabitList({
   className,
   todayIso,
+  habits,
+  activeCount,
 }: {
   className: string;
   todayIso: string;
+  habits: HabitDraft[];
+  activeCount: number;
 }) {
-  const [habits, setHabits] = useState<HabitDraft[]>(() => previewHabits(todayIso));
+  const [items, setItems] = usePropState(habits);
+  const [count, setCount] = usePropState(activeCount);
   const [flashId, setFlashId] = useState<string | null>(null);
   const { pendingKey, run } = useHabitMark();
 
@@ -38,48 +46,54 @@ export function TodayHabitList({
     return () => window.clearTimeout(timer);
   }, [flashId]);
 
-  const active = habits.filter((habit) => !habit.archived);
-  const today = active
-    .filter((habit) => habitView(habit, todayIso).scheduledToday)
-    .sort((a, b) => a.position - b.position);
-  const completed = today.filter(
-    (habit) => habitView(habit, todayIso).completedToday,
+  const completed = items.filter((habit) =>
+    habit.completedOn.includes(todayIso),
   ).length;
 
   function toggle(id: string) {
-    const snapshot = habits;
+    const snapshot = items;
     void run(
       id,
       () =>
-        setHabits((current) =>
+        setItems((current) =>
           current.map((habit) =>
             habit.id === id
-              ? { ...habit, completedOn: toggleCompletedOn(habit.completedOn, todayIso) }
+              ? {
+                  ...habit,
+                  completedOn: toggleCompletedOn(habit.completedOn, todayIso),
+                }
               : habit,
           ),
         ),
-      () => setHabits(snapshot),
+      () => setItems(snapshot),
+      () => toggleHabitCompletion({ habitId: id }),
     );
   }
 
-  function addHabit(values: HabitFormValues) {
-    const id = crypto.randomUUID();
-    setHabits((current) => [
-      ...current,
-      {
-        id,
-        ...values,
-        archived: false,
-        completedOn: [],
-        position: current.reduce((max, habit) => Math.max(max, habit.position), 0) + 1,
-      },
-    ]);
-    setFlashId(id);
+  async function addHabit(values: HabitFormValues) {
+    const result = await createHabit(values);
+    if (!result.ok) return habitSaveFailure(result);
+    setCount((current) => current + 1);
+    if (isWeekdayScheduled(values.weekdays, weekdayIndex(todayIso))) {
+      setItems((current) => [
+        ...current,
+        {
+          id: result.data.id,
+          ...values,
+          archived: false,
+          completedOn: [],
+          position:
+            current.reduce((max, habit) => Math.max(max, habit.position), 0) + 1,
+        },
+      ]);
+      setFlashId(result.data.id);
+    }
     toast("Привычка добавлена");
+    return null;
   }
 
   let body;
-  if (active.length === 0) {
+  if (count === 0) {
     body = (
       <EmptyState
         message="На сегодня привычек нет."
@@ -93,7 +107,7 @@ export function TodayHabitList({
         }
       />
     );
-  } else if (today.length === 0) {
+  } else if (items.length === 0) {
     body = (
       <EmptyState
         message="Сегодня по расписанию пусто."
@@ -107,9 +121,9 @@ export function TodayHabitList({
   } else {
     body = (
       <>
-        <DayProgress completed={completed} scheduled={today.length} />
+        <DayProgress completed={completed} scheduled={items.length} />
         <ul className="mt-4">
-          {today.map((habit) => {
+          {items.map((habit) => {
             const view = habitView(habit, todayIso);
             const state = view.completedToday ? "выполнено" : "не выполнено";
             return (

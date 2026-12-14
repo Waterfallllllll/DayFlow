@@ -40,9 +40,7 @@ export default function Home() {
 }
 
 async function TodayHabitsSlot({ className }: { className: string }) {
-  const clock = await getHomeClock(DEMO_TIMEZONE);
-
-  return <TodayHabits className={className} todayIso={clock.isoDate} />;
+  return <TodayHabits className={className} />;
 }
 
 async function AgendaSlot({ className }: { className: string }) {

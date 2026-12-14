@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useHabitMark } from "@/features/habits/components/use-habit-mark";
-import { habitHistory, habitView, toggleCompletedOn } from "@/features/habits/preview";
+import { usePropState } from "@/features/habits/components/use-prop-state";
+import { toggleHabitCompletion } from "@/features/habits/server/actions";
 import { WEEKDAY_OPTIONS, type HabitCalendarDay, type HabitDraft } from "@/features/habits/types";
+import { habitHistory, habitView, toggleCompletedOn } from "@/features/habits/view";
 import { cn } from "@/components/ui/cn";
 
 export function HabitHistory({
@@ -15,7 +16,7 @@ export function HabitHistory({
   todayIso: string;
   days: HabitCalendarDay[];
 }) {
-  const [current, setCurrent] = useState(habit);
+  const [current, setCurrent] = usePropState(habit);
   const { pendingKey, run } = useHabitMark();
   const view = habitView(current, todayIso);
   const cells = habitHistory(current, days, todayIso);
@@ -31,6 +32,7 @@ export function HabitHistory({
           completedOn: toggleCompletedOn(previous.completedOn, iso),
         })),
       () => setCurrent(snapshot),
+      () => toggleHabitCompletion({ habitId: current.id, completedOn: iso }),
     );
   }
 
@@ -38,6 +40,7 @@ export function HabitHistory({
     <div className="flex w-full flex-col gap-4">
       <h1 className="text-page-title">{current.title}</h1>
       <p className="text-data">Серия {view.streak}</p>
+      <p className="text-meta text-muted">Серия считается по текущему расписанию.</p>
       <p className="text-meta text-muted">{view.weekLabel}</p>
       <p className="text-meta text-muted">{view.monthLabel}</p>
       <h2 className="sr-only">Последние 30 дней</h2>

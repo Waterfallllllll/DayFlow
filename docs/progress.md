@@ -310,3 +310,42 @@ Prisma 7.10 не принимает `CHECK` в `schema.prisma`, поэтому �
 - `README.md`
 - `docs/PROJECT_STRUCTURE.md`
 
+## 2026-12-15 — Привычки из базы
+
+Отметка, серия, архив и уникальный день привычки читаются и пишутся в PostgreSQL. Главная, `/habits` и карточка 30 дней больше не держат список в памяти страницы.
+
+Серия и «сколько из запланированных» считаются при чтении из отметок и текущей маски. На главной видны только активные привычки, запланированные на сегодняшний день в поясе пользователя. Отметка сразу меняет чекбокс, счётчик и серию; после обновления страницы она на месте. Повторная вставка того же дня не создаёт вторую строку. Создание, правка, архив, возврат и удаление из архива сохраняются. Удалить активную привычку нельзя. Правка названия не стирает отметки. Активных привычек не больше двенадцати.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/server/result.ts`
+- `src/server/user/get-demo-user.ts`
+- `src/features/habits/schema.ts`
+- `src/features/habits/view.ts`
+- `src/features/habits/domain/stats.ts`
+- `src/features/habits/domain/stats.test.ts`
+- `src/features/habits/domain/completion-day.ts`
+- `src/features/habits/domain/completion-day.test.ts`
+- `src/features/habits/domain/db-date.ts`
+- `src/features/habits/server/records.ts`
+- `src/features/habits/server/habits.ts`
+- `src/features/habits/server/queries.ts`
+- `src/features/habits/server/actions.ts`
+- `src/features/habits/server/completion.integration.test.ts`
+- `src/features/habits/components/today-habits.tsx`
+- `src/features/habits/components/today-habit-list.tsx`
+- `src/features/habits/components/habit-manager.tsx`
+- `src/features/habits/components/habit-history.tsx`
+- `src/features/habits/components/habit-dialog.tsx`
+- `src/features/habits/components/use-habit-mark.ts`
+- `src/features/habits/components/use-prop-state.ts`
+- `src/features/habits/types.ts`
+- `src/features/habits/preview.ts`
+- `src/components/ui/confirm-dialog.tsx`
+- `src/app/page.tsx`
+- `src/app/habits/page.tsx`
+- `src/app/habits/[id]/page.tsx`
+- `package.json`
+- `package-lock.json`

@@ -24,6 +24,22 @@ export type HabitFormValues = {
   weekdays: number;
 };
 
+export type HabitTodayPanel = {
+  today: string;
+  activeCount: number;
+  completed: number;
+  scheduled: number;
+  habits: HabitDraft[];
+};
+
+export type HabitDetail = HabitDraft;
+
+export type HabitToggleResult = {
+  completed: boolean;
+  progress: { completed: number; scheduled: number };
+  streak: number;
+};
+
 export type HabitCalendarDay = {
   iso: string;
   label: string;

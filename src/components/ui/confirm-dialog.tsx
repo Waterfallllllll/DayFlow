@@ -22,12 +22,14 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   onConfirm,
+  perform,
 }: {
   trigger: ReactNode;
   title: string;
   description: string;
   confirmLabel: string;
   onConfirm: () => void;
+  perform?: () => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -43,10 +45,15 @@ export function ConfirmDialog({
     if (pending) return;
     const current = ticket.current;
     setPending(true);
-    const result = await previewAction();
+    let succeeded = false;
+    try {
+      succeeded = perform ? await perform() : (await previewAction()).ok;
+    } catch {
+      succeeded = false;
+    }
     if (current !== ticket.current) return;
     setPending(false);
-    if (!result.ok) {
+    if (!succeeded) {
       toast(ACTION_ERROR);
       return;
     }

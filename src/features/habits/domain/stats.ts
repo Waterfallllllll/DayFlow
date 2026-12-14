@@ -45,3 +45,26 @@ export function periodProgress(
 
   return { completed: done, scheduled };
 }
+
+export function todayTotals(
+  habits: readonly {
+    archived: boolean;
+    weekdays: number;
+    completedOn: readonly string[];
+  }[],
+  today: string,
+): { completed: number; scheduled: number; activeCount: number } {
+  let completed = 0;
+  let scheduled = 0;
+  let activeCount = 0;
+
+  for (const habit of habits) {
+    if (habit.archived) continue;
+    activeCount += 1;
+    if (!isWeekdayScheduled(habit.weekdays, weekdayIndex(today))) continue;
+    scheduled += 1;
+    if (habit.completedOn.includes(today)) completed += 1;
+  }
+
+  return { completed, scheduled, activeCount };
+}

@@ -5,21 +5,40 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
-import { HabitDialog } from "@/features/habits/components/habit-dialog";
-import { habitView, previewHabits } from "@/features/habits/preview";
+import {
+  HabitDialog,
+  habitSaveFailure,
+  type HabitSaveFailure,
+} from "@/features/habits/components/habit-dialog";
+import { usePropState } from "@/features/habits/components/use-prop-state";
+import {
+  archiveHabit,
+  createHabit,
+  deleteHabit,
+  restoreHabit,
+  updateHabit,
+} from "@/features/habits/server/actions";
 import {
   HABIT_COLOR_CLASS,
   type HabitDraft,
   type HabitFormValues,
 } from "@/features/habits/types";
+import { habitView } from "@/features/habits/view";
 import { cn } from "@/components/ui/cn";
 
 const rowClassName =
   "flex gap-3 border-b border-border py-3 transition-colors duration-state-change ease-state-change hover:bg-surface-hover";
 
-export function HabitManager({ todayIso }: { todayIso: string }) {
-  const [habits, setHabits] = useState<HabitDraft[]>(() => previewHabits(todayIso));
+export function HabitManager({
+  todayIso,
+  habits,
+}: {
+  todayIso: string;
+  habits: HabitDraft[];
+}) {
+  const [items, setItems] = usePropState(habits);
   const [flashId, setFlashId] = useState<string | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!flashId) return;
@@ -27,19 +46,20 @@ export function HabitManager({ todayIso }: { todayIso: string }) {
     return () => window.clearTimeout(timer);
   }, [flashId]);
 
-  const active = habits
+  const active = items
     .filter((habit) => !habit.archived)
     .sort((a, b) => a.position - b.position);
-  const archived = habits
+  const archived = items
     .filter((habit) => habit.archived)
     .sort((a, b) => a.position - b.position);
 
-  function addHabit(values: HabitFormValues) {
-    const id = crypto.randomUUID();
-    setHabits((current) => [
+  async function addHabit(values: HabitFormValues) {
+    const result = await createHabit(values);
+    if (!result.ok) return habitSaveFailure(result);
+    setItems((current) => [
       ...current,
       {
-        id,
+        id: result.data.id,
         ...values,
         archived: false,
         completedOn: [],
@@ -47,39 +67,37 @@ export function HabitManager({ todayIso }: { todayIso: string }) {
           current.reduce((max, habit) => Math.max(max, habit.position), 0) + 1,
       },
     ]);
-    setFlashId(id);
+    setFlashId(result.data.id);
     toast("Привычка добавлена");
+    return null;
   }
 
-  function saveHabit(id: string, values: HabitFormValues) {
-    setHabits((current) =>
+  async function saveHabit(id: string, values: HabitFormValues) {
+    const result = await updateHabit({ id, ...values });
+    if (!result.ok) return habitSaveFailure(result);
+    setItems((current) =>
       current.map((habit) => (habit.id === id ? { ...habit, ...values } : habit)),
     );
     setFlashId(id);
     toast("Изменения сохранены");
+    return null;
   }
 
-  function archiveHabit(id: string) {
-    setHabits((current) =>
-      current.map((habit) =>
-        habit.id === id ? { ...habit, archived: true } : habit,
-      ),
-    );
-    toast("Привычка в архиве");
-  }
-
-  function restoreHabit(id: string) {
-    setHabits((current) =>
+  async function restore(id: string) {
+    if (pendingId) return;
+    setPendingId(id);
+    const result = await restoreHabit({ id });
+    setPendingId(null);
+    if (!result.ok) {
+      toast(result.error.message);
+      return;
+    }
+    setItems((current) =>
       current.map((habit) =>
         habit.id === id ? { ...habit, archived: false } : habit,
       ),
     );
     toast("Привычка снова в списке");
-  }
-
-  function deleteHabit(id: string) {
-    setHabits((current) => current.filter((habit) => habit.id !== id));
-    toast("Привычка удалена");
   }
 
   return (
@@ -101,7 +119,14 @@ export function HabitManager({ todayIso }: { todayIso: string }) {
             todayIso={todayIso}
             flash={flashId === habit.id}
             onSave={(values) => saveHabit(habit.id, values)}
-            onArchive={() => archiveHabit(habit.id)}
+            onArchive={() => {
+              setItems((current) =>
+                current.map((item) =>
+                  item.id === habit.id ? { ...item, archived: true } : item,
+                ),
+              );
+              toast("Привычка в архиве");
+            }}
           />
         ))}
       </ul>
@@ -124,13 +149,20 @@ export function HabitManager({ todayIso }: { todayIso: string }) {
                   <div className="flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
-                      onClick={() => restoreHabit(habit.id)}
+                      pending={pendingId === habit.id}
+                      onClick={() => void restore(habit.id)}
                     >
                       Вернуть
                     </Button>
                     <DeleteHabitDialog
+                      habitId={habit.id}
                       title={habit.title}
-                      onDelete={() => deleteHabit(habit.id)}
+                      onDelete={() => {
+                        setItems((current) =>
+                          current.filter((item) => item.id !== habit.id),
+                        );
+                        toast("Привычка удалена");
+                      }}
                     />
                   </div>
                 </div>
@@ -162,7 +194,7 @@ function HabitRow({
   habit: HabitDraft;
   todayIso: string;
   flash: boolean;
-  onSave: (values: HabitFormValues) => void;
+  onSave: (values: HabitFormValues) => Promise<HabitSaveFailure | null>;
   onArchive: () => void;
 }) {
   const view = habitView(habit, todayIso);
@@ -200,6 +232,7 @@ function HabitRow({
             title="Архивировать?"
             description="История сохранится."
             confirmLabel="Архивировать"
+            perform={async () => (await archiveHabit({ id: habit.id })).ok}
             onConfirm={onArchive}
             trigger={<Button variant="secondary">Архивировать</Button>}
           />
@@ -210,9 +243,11 @@ function HabitRow({
 }
 
 function DeleteHabitDialog({
+  habitId,
   title,
   onDelete,
 }: {
+  habitId: string;
   title: string;
   onDelete: () => void;
 }) {
@@ -221,6 +256,7 @@ function DeleteHabitDialog({
       title="Удалить навсегда?"
       description={`История отметок привычки «${title}» пропадёт.`}
       confirmLabel="Удалить навсегда"
+      perform={async () => (await deleteHabit({ id: habitId })).ok}
       onConfirm={onDelete}
       trigger={<Button variant="danger">Удалить навсегда</Button>}
     />

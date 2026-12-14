@@ -4,6 +4,7 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -21,7 +22,14 @@ import {
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/sonner";
 import { DAILY_MASK } from "@/features/habits/domain/schedule";
+import {
+  ACTIVE_HABIT_LIMIT,
+  ACTIVE_HABIT_LIMIT_MESSAGE,
+  habitFieldsSchema,
+  zodFieldErrors,
+} from "@/features/habits/schema";
 import {
   HABIT_COLORS,
   HABIT_COLOR_CLASS,
@@ -32,6 +40,7 @@ import {
   type HabitScheduleKind,
 } from "@/features/habits/types";
 import { cn } from "@/components/ui/cn";
+import type { ActionFailure } from "@/server/result";
 
 const choiceClassName =
   "flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-border px-3 text-body has-[:checked]:border-primary has-[:checked]:bg-surface-active";
@@ -44,38 +53,46 @@ const blankForm: HabitFormValues = {
   weekdays: DAILY_MASK,
 };
 
-type HabitFormErrors = {
+export type HabitFormErrors = {
   title?: string;
   note?: string;
   weekdays?: string;
 };
 
+export type HabitSaveFailure = {
+  fields?: HabitFormErrors;
+  toast?: string;
+};
+
+export function habitSaveFailure(result: ActionFailure): HabitSaveFailure {
+  const fields = result.error.fieldErrors;
+  if (fields && (fields.title || fields.note || fields.weekdays)) {
+    return {
+      fields: {
+        title: fields.title,
+        note: fields.note,
+        weekdays: fields.weekdays,
+      },
+    };
+  }
+  return { toast: result.error.message };
+}
+
 function validateHabitForm(
   values: HabitFormValues,
   mode: "create" | "edit",
   activeCount: number,
-): HabitFormErrors {
-  const errors: HabitFormErrors = {};
-  const title = values.title.trim();
-  const note = values.note.trim();
-
-  if (mode === "create" && activeCount >= 12) {
-    errors.title = "Активных привычек не больше двенадцати.";
-  } else if (title.length === 0) {
-    errors.title = "Введите название.";
-  } else if (title.length > 80) {
-    errors.title = "Название не длиннее 80 символов.";
+): { errors: HabitFormErrors; value?: HabitFormValues } {
+  if (mode === "create" && activeCount >= ACTIVE_HABIT_LIMIT) {
+    return { errors: { title: ACTIVE_HABIT_LIMIT_MESSAGE } };
   }
 
-  if (note.length > 240) {
-    errors.note = "Заметка не длиннее 240 символов.";
+  const parsed = habitFieldsSchema.safeParse(values);
+  if (!parsed.success) {
+    return { errors: zodFieldErrors(parsed.error) };
   }
 
-  if (values.schedule === "WEEKDAYS" && values.weekdays === 0) {
-    errors.weekdays = "Выберите хотя бы один день.";
-  }
-
-  return errors;
+  return { errors: {}, value: parsed.data };
 }
 
 export function HabitDialog({
@@ -89,30 +106,32 @@ export function HabitDialog({
   initial?: HabitFormValues;
   activeCount: number;
   trigger: ReactNode;
-  onSave: (values: HabitFormValues) => void;
+  onSave: (values: HabitFormValues) => Promise<HabitSaveFailure | null>;
 }) {
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
   const [values, setValues] = useState<HabitFormValues>(initial ?? blankForm);
   const [errors, setErrors] = useState<HabitFormErrors>({});
   const titleRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const weekdayRef = useRef<HTMLFieldSetElement>(null);
+  const ticket = useRef(0);
   const formId = useId();
+  const [, startTransition] = useTransition();
   const creating = mode === "create";
 
   function openChange(next: boolean) {
+    if (!next && pending) return;
+    if (!next) ticket.current += 1;
     if (next) {
       setValues(initial ?? blankForm);
       setErrors({});
+      setPending(false);
     }
     setOpen(next);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const nextErrors = validateHabitForm(values, mode, activeCount);
-    setErrors(nextErrors);
-
+  function focusErrors(nextErrors: HabitFormErrors) {
     if (nextErrors.title) {
       titleRef.current?.focus();
       return;
@@ -121,25 +140,56 @@ export function HabitDialog({
       noteRef.current?.focus();
       return;
     }
-    if (nextErrors.weekdays) {
-      weekdayRef.current?.focus();
+    if (nextErrors.weekdays) weekdayRef.current?.focus();
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+
+    const checked = validateHabitForm(values, mode, activeCount);
+    setErrors(checked.errors);
+    if (!checked.value) {
+      focusErrors(checked.errors);
       return;
     }
 
-    onSave({
-      title: values.title.trim(),
-      note: values.note.trim(),
-      color: values.color,
-      schedule: values.schedule,
-      weekdays: values.schedule === "DAILY" ? DAILY_MASK : values.weekdays,
+    const current = ticket.current;
+    const nextValues = checked.value;
+    setPending(true);
+    startTransition(async () => {
+      let failure: HabitSaveFailure | null = null;
+      try {
+        failure = await onSave(nextValues);
+      } catch {
+        failure = { toast: "Не удалось выполнить действие. Повторите." };
+      }
+      if (current !== ticket.current) return;
+      setPending(false);
+      if (!failure) {
+        setOpen(false);
+        return;
+      }
+      if (failure.fields) {
+        setErrors(failure.fields);
+        focusErrors(failure.fields);
+      }
+      if (failure.toast) toast(failure.toast);
     });
-    setOpen(false);
   }
 
   return (
     <Dialog open={open} onOpenChange={openChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent hideClose>
+      <DialogContent
+        hideClose
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (pending) event.preventDefault();
+        }}
+      >
         <DialogTitle>
           {creating ? "Добавить привычку" : "Изменить привычку"}
         </DialogTitle>
@@ -260,10 +310,13 @@ export function HabitDialog({
             </fieldset>
           ) : null}
           <DialogFooter>
-            <DialogClose className={buttonClassName("secondary")}>
+            <DialogClose
+              className={buttonClassName("secondary")}
+              disabled={pending}
+            >
               Закрыть
             </DialogClose>
-            <Button type="submit" variant="primary">
+            <Button type="submit" variant="primary" pending={pending}>
               {creating ? "Добавить привычку" : "Сохранить изменения"}
             </Button>
           </DialogFooter>

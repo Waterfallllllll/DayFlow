@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { lastThirtyDays } from "@/app/habits/days";
 import { HabitHistory } from "@/features/habits/components/habit-history";
 import { getHomeClock } from "@/features/calendar/server/home-clock";
-import { findPreviewHabit } from "@/features/habits/preview";
-import { DEMO_TIMEZONE } from "@/server/user/demo-profile";
+import { getHabitDetail } from "@/features/habits/server/queries";
+import { getDemoUser } from "@/server/user/get-demo-user";
 
 export default function HabitHistoryPage({
   params,
@@ -32,8 +32,9 @@ async function HabitHistorySection({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const clock = await getHomeClock(DEMO_TIMEZONE);
-  const habit = findPreviewHabit(clock.isoDate, id);
+  const user = await getDemoUser();
+  const clock = await getHomeClock(user.timezone);
+  const habit = await getHabitDetail(id);
 
   if (!habit) {
     notFound();
@@ -43,7 +44,7 @@ async function HabitHistorySection({
     <HabitHistory
       habit={habit}
       todayIso={clock.isoDate}
-      days={lastThirtyDays(clock.isoDate, DEMO_TIMEZONE)}
+      days={lastThirtyDays(clock.isoDate, user.timezone)}
     />
   );
 }
