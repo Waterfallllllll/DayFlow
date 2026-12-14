@@ -194,11 +194,12 @@ export function AdaptationBoard({
 
       <div>
         <div className="grid gap-6 md:grid-cols-2">
-          <ComparisonList title="Сейчас" articles={rankedNow} />
-          <ComparisonList title="При начальных весах" articles={rankedInitial} />
+          <ComparisonList title="При ваших весах" articles={rankedNow} />
+          <ComparisonList title="При весе 1,00" articles={rankedInitial} />
         </div>
         <p className="mt-3 text-meta text-muted">
-          Обе подборки собраны одним правилом. Отличается только вектор весов.
+          Это одни и те же материалы. Слева они стоят по вашим весам, справа — при весе
+          1,00 у каждой категории.
         </p>
       </div>
 
