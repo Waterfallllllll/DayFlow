@@ -12,7 +12,7 @@ export const habitsZoneClassName = cn(
 
 export const agendaZoneClassName = cn(
   zoneFrame,
-  "lg:border-b lg:border-border",
+  "lg:border-b lg:border-border lg:tall:overflow-y-auto lg:tall:overscroll-y-contain",
 );
 
 export const newsZoneClassName = cn(
