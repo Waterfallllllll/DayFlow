@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Токены из docs/Design.md. Имена ТЗ §7.1 совпадают по значению:
+  background = neutral, foreground = on-surface, accent = primary,
+  accent-foreground = on-primary, danger = error.
+*/
+:root {
+  --primary: oklch(0.80 0.12 78);
+  --on-primary: oklch(0.18 0.02 78);
+  --muted: oklch(0.78 0.012 260);
+  --neutral: oklch(0.16 0.006 260);
+  --surface: oklch(0.195 0.007 260);
+  --surface-hover: oklch(0.225 0.008 260);
+  --surface-active: oklch(0.25 0.009 260);
+  --on-surface: oklch(0.94 0.005 260);
+  --border: oklch(0.42 0.012 260 / 55%);
+  --error: oklch(0.70 0.16 25);
+  --success: oklch(0.76 0.11 155);
+  --success-wash: oklch(0.76 0.11 155 / 16%);
+
+  --cat-work: oklch(0.72 0.07 250);
+  --cat-personal: oklch(0.78 0.05 85);
+  --cat-health: oklch(0.74 0.07 155);
+  --cat-focus: oklch(0.80 0.12 78);
+
+  --habit-moss: oklch(0.70 0.08 150);
+  --habit-amber: oklch(0.78 0.10 75);
+  --habit-blue: oklch(0.70 0.07 250);
+  --habit-rose: oklch(0.70 0.09 20);
+  --habit-violet: oklch(0.70 0.08 310);
+
+  --motion-duration-state-change: 120ms;
+  --motion-ease-state-change: ease-out;
+  --motion-duration-progress: 160ms;
+  --motion-ease-progress: ease-out;
+  --motion-duration-surface-enter: 180ms;
+  --motion-ease-surface-enter: ease-out;
+  --motion-duration-surface-exit: 160ms;
+  --motion-ease-surface-exit: ease-in;
+  --motion-duration-success-flash: 1200ms;
+  --motion-ease-success-flash: ease-out;
+  --motion-shift: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-progress: 1ms;
+    --motion-duration-surface-enter: 16ms;
+    --motion-duration-surface-exit: 16ms;
+    --motion-duration-success-flash: 16ms;
+    --motion-shift: 0px;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-muted: var(--muted);
+  --color-neutral: var(--neutral);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-on-surface: var(--on-surface);
+  --color-border: var(--border);
+  --color-error: var(--error);
+  --color-success: var(--success);
+  --color-success-wash: var(--success-wash);
+  --color-cat-work: var(--cat-work);
+  --color-cat-personal: var(--cat-personal);
+  --color-cat-health: var(--cat-health);
+  --color-cat-focus: var(--cat-focus);
+  --color-habit-moss: var(--habit-moss);
+  --color-habit-amber: var(--habit-amber);
+  --color-habit-blue: var(--habit-blue);
+  --color-habit-rose: var(--habit-rose);
+  --color-habit-violet: var(--habit-violet);
+
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-caption--letter-spacing: 0em;
+
+  --text-meta: 13px;
+  --text-meta--line-height: 18px;
+  --text-meta--font-weight: 400;
+  --text-meta--letter-spacing: 0em;
+
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body--font-weight: 400;
+  --text-body--letter-spacing: 0em;
+
+  --text-row-title: 14px;
+  --text-row-title--line-height: 20px;
+  --text-row-title--font-weight: 500;
+  --text-row-title--letter-spacing: 0em;
+
+  --text-zone-title: 16px;
+  --text-zone-title--line-height: 24px;
+  --text-zone-title--font-weight: 600;
+  --text-zone-title--letter-spacing: 0em;
+
+  --text-page-title: 20px;
+  --text-page-title--line-height: 26px;
+  --text-page-title--font-weight: 600;
+  --text-page-title--letter-spacing: 0em;
+
+  --text-greeting: 28px;
+  --text-greeting--line-height: 34px;
+  --text-greeting--font-weight: 600;
+  --text-greeting--letter-spacing: 0em;
+
+  /*
+    Шаг 4 px — это базовая шкала Tailwind: 1, 2, 3, 4, 6, 8, 12.
+    Имена xs–3xl в --spacing-* затирают max-w-xs … max-w-3xl.
+  */
+  --spacing-page-margin-compact: 16px;
+  --spacing-page-margin-wide: 24px;
+  --spacing-agenda-min: 320px;
+  --spacing-surface-shift: var(--motion-shift);
+
+  --container-content-max: 1120px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-full: 999px;
+
+  --shadow-overlay: 0 16px 40px oklch(0 0 0 / 35%);
+
+  --duration-state-change: var(--motion-duration-state-change);
+  --duration-progress: var(--motion-duration-progress);
+  --duration-surface-enter: var(--motion-duration-surface-enter);
+  --duration-surface-exit: var(--motion-duration-surface-exit);
+  --duration-success-flash: var(--motion-duration-success-flash);
+
+  --ease-state-change: var(--motion-ease-state-change);
+  --ease-progress: var(--motion-ease-progress);
+  --ease-surface-enter: var(--motion-ease-surface-enter);
+  --ease-surface-exit: var(--motion-ease-surface-exit);
+  --ease-success-flash: var(--motion-ease-success-flash);
+}
+
+/* Время, даты, счётчики, серии и веса — Geist Mono. */
+@utility text-data {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0;
+}
+
+@utility text-data-emphasis {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--neutral);
+  }
+
+  body {
+    background-color: var(--neutral);
+    color: var(--on-surface);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    letter-spacing: 0;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Цвет и прозрачность остаются. Сдвиг, масштаб и ширина прогресса — сразу. */
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-property: color, background-color, border-color, outline-color,
+      text-decoration-color, fill, stroke, opacity !important;
+  }
+}
