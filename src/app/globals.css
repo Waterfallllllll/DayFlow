@@ -390,6 +390,96 @@
   transition: inline-size var(--motion-duration-progress) var(--motion-ease-progress);
 }
 
+.dayflow-weight {
+  --slider-thumb-size: 16px;
+  position: relative;
+  block-size: 36px;
+}
+
+.dayflow-weight-track {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  block-size: 4px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.dayflow-weight-fill {
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: inline-size var(--motion-duration-progress) var(--motion-ease-progress);
+}
+
+.dayflow-weight-tick {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  inline-size: 2px;
+  block-size: 12px;
+  background: var(--on-surface);
+  box-shadow: 0 0 0 1px var(--neutral);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.dayflow-range {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  accent-color: var(--primary);
+}
+
+.dayflow-range:disabled {
+  cursor: not-allowed;
+}
+
+.dayflow-range::-webkit-slider-runnable-track {
+  block-size: 36px;
+  border: 0;
+  background: transparent;
+}
+
+.dayflow-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((36px - var(--slider-thumb-size)) / 2);
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.dayflow-range::-moz-range-track {
+  block-size: 36px;
+  border: 0;
+  background: transparent;
+}
+
+.dayflow-range::-moz-range-progress {
+  background: transparent;
+}
+
+.dayflow-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
 @keyframes dayflow-row-flash {
   from {
     background-color: var(--success-wash);
@@ -411,6 +501,17 @@
   }
 
   .dayflow-checkbox-icon {
+    display: none;
+  }
+
+  .dayflow-range {
+    appearance: auto;
+    position: static;
+    accent-color: auto;
+  }
+
+  .dayflow-weight-track,
+  .dayflow-weight-tick {
     display: none;
   }
 }

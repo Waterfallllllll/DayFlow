@@ -176,3 +176,28 @@
 - `src/features/news/components/news-feed-panel.tsx`
 - `src/features/news/components/article-row.tsx`
 - `src/features/news/components/news-skeleton.tsx`
+
+## 2026-12-15 — Вёрстка персонализации
+
+Страница `/adaptation`: абзац правила, семь полос с засечкой на 1,00 и ползунком шага 0,05, четыре счётчика, подборки «Сейчас» и «При начальных весах» по пять заголовков, журнал и кнопки «Вернуть скрытые новости» и «Сбросить предпочтения». Пустой каркас раздела заменён этой страницей.
+
+Учебный набор показывает пример из ТЗ: технологии `1,18` после сохранения, спорт `0,76` после скрытия. Подборки собраны одной функцией `rankArticles`, поэтому списки различаются. Ползунок после ответа обновляет число, пишет строку журнала и тост. Сброс спрашивает подтверждение, возвращает изменившиеся веса к `1,00` и не трогает скрытые статьи. Возврат скрытых не меняет веса и журнал.
+
+Состояние страницы живёт в памяти и пропадает после перезагрузки. Запись в базу — отдельный пункт плана.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/app/adaptation/page.tsx`
+- `src/app/globals.css`
+- `src/features/adaptation/domain/constants.ts`
+- `src/features/adaptation/domain/weight.ts`
+- `src/features/adaptation/domain/reasons.ts`
+- `src/features/adaptation/domain/rank.ts`
+- `src/features/adaptation/types.ts`
+- `src/features/adaptation/preview.ts`
+- `src/features/adaptation/components/adaptation-board.tsx`
+- `src/features/adaptation/components/weight-slider.tsx`
+- `src/features/news/domain/labels.ts`
+
