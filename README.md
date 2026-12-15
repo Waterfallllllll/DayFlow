@@ -4,6 +4,20 @@
 
 Это рабочий прототип тестового задания: без полноценного входа, без платных API и без командных сценариев. Один демонстрационный пользователь — «Алекс» (`demo@dayflow.local`). Любой, кто открыл локальный сайт, действует от его имени.
 
+## Стек
+
+| Слой | Технологии |
+| --- | --- |
+| Фреймворк | **Next.js 16** (App Router, Server Actions, Turbopack) |
+| UI | **React 19**, **TypeScript**, **Tailwind CSS 4**, Radix UI, Lucide |
+| Данные | **PostgreSQL 16**, **Prisma 7** (`@prisma/adapter-pg`), Zod |
+| Тесты | Vitest (unit / component / integration), Playwright (e2e) |
+| Инфра | Docker Compose (локальная БД), GitHub Actions (CI) |
+
+Отдельного backend-сервиса нет: один процесс Next.js пишет и читает PostgreSQL через Prisma.
+
+Подробности продукта и формулы — в [`docs/TECHNICAL_SPECIFICATION.md`](docs/TECHNICAL_SPECIFICATION.md). Карта каталогов — в [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md).
+
 ## Что внутри
 
 | Зона | Маршрут | Что делает |
@@ -13,51 +27,33 @@
 | Календарь | `/calendar` | Месяц, неделя, день; создание и правка событий |
 | Персонализация | `/adaptation` | Веса категорий, журнал, сброс |
 
-Стек: Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4, PostgreSQL 16, Prisma 7, Zod, Vitest, Playwright.
-
-Подробности продукта и формулы — в [`docs/TECHNICAL_SPECIFICATION.md`](docs/TECHNICAL_SPECIFICATION.md). Карта каталогов — в [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md).
-
 ## Требования
 
-- **Node.js** 20.9 или новее (для Prisma 7 удобны 20.19+, 22.12+ или 24+). CI использует Node 22
-- **Docker** с Compose — локальная база `postgres:16-alpine`
-- Для локального E2E — установленный **Google Chrome**
+Перед стартом убедитесь, что установлено:
 
-## Как запустить
+1. **Node.js** ≥ 20.9 (удобнее 20.19+, 22.12+ или 24+; в CI — Node 22)
+2. **Docker Desktop** (или Docker Engine + Compose) — для PostgreSQL
+3. Для локального E2E — **Google Chrome**
 
-Пароль в примерах только для машины разработчика. На хостинге задайте свой `DATABASE_URL` — его нет в репозитории.
+## Быстрый старт
 
-### 1. База и окружение
+Четыре шага от клона до открытой страницы:
 
 ```bash
+# 1. Поднять PostgreSQL
 docker compose up -d
-```
+#    или: npm run db:up
 
-Скопируйте переменные окружения. Windows:
+# 2. Создать .env (нужен ДО npm install — postinstall читает DATABASE_URL)
+copy .env.example .env          # Windows (cmd)
+# cp .env.example .env          # macOS / Linux / PowerShell
 
-```bash
-copy .env.example .env
-```
-
-macOS / Linux:
-
-```bash
-cp .env.example .env
-```
-
-`.env` нужен **до** `npm install`: `postinstall` вызывает `prisma generate` и читает `DATABASE_URL`.
-
-### 2. Зависимости, схема и seed
-
-```bash
+# 3. Зависимости, миграции, демо-данные
 npm install
 npm run db:migrate
 npm run db:seed
-```
 
-### 3. Приложение
-
-```bash
+# 4. Запуск
 npm run dev
 ```
 
@@ -69,6 +65,17 @@ npm run dev
 npm run build
 npm start
 ```
+
+### Если что-то пошло не так
+
+| Симптом | Что сделать |
+| --- | --- |
+| `prisma generate` / `npm install` падает на `DATABASE_URL` | Нет `.env` — скопируйте из `.env.example` и повторите |
+| Ошибка подключения к БД | Проверьте, что контейнер жив: `docker compose ps` |
+| Пустые привычки / события / лента | Выполните `npm run db:seed` |
+| Данные «испорчены» после демо | `npm run db:reset` — очистка и повторный seed |
+
+Пароль в примерах только для машины разработчика. На хостинге задайте свой `DATABASE_URL` — его нет в репозитории.
 
 ## Быстрая проверка сценария
 
