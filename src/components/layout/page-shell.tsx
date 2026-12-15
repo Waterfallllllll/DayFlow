@@ -35,7 +35,7 @@ export function PageShell({
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-content-max flex-col px-4 py-4 lg:px-6 lg:py-6 lg:tall:h-dvh lg:tall:overflow-clip">
+    <main className="mx-auto flex w-full max-w-content-max flex-col px-4 py-4 lg:px-6 lg:py-6 lg:tall:h-dvh lg:tall:overflow-clip lg:tall:contain-paint">
       <PageHeader clock={clock} displayName={displayName} timeZone={timeZone} />
       <div className="flex min-w-0 flex-col gap-8 lg:min-h-0 lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(var(--spacing-agenda-min),0.9fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-0">
         {children}
