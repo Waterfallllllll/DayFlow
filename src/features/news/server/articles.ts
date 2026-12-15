@@ -2,7 +2,14 @@ import "server-only";
 
 import { WEIGHT_INITIAL } from "@/features/adaptation/domain/constants";
 import { rankArticles } from "@/features/adaptation/domain/rank";
-import type { ArticleSignal } from "@/features/adaptation/domain/signal";
+import {
+  shouldExplainWeight,
+  type ArticleSignal,
+} from "@/features/adaptation/domain/signal";
+import { applyUserSignal } from "@/features/adaptation/server/apply-user-signal";
+import { sumSpentToday } from "@/features/adaptation/server/spent-today";
+import { isTimeZoneId } from "@/features/calendar/domain/time";
+import { NEWS_CATEGORY_LABEL } from "@/features/news/domain/labels";
 import { savedArticles } from "@/features/news/domain/feed";
 import type {
   ArticleFlags,
@@ -13,7 +20,7 @@ import type {
   RankedFeedPanel,
 } from "@/features/news/types";
 import { NEWS_CATEGORY_KEYS } from "@/features/news/types";
-import { prisma } from "@/server/db";
+import { prisma, type PrismaTx } from "@/server/db";
 import { actionFail, actionOk, type ActionResult } from "@/server/result";
 
 type ArticleRow = {
@@ -230,28 +237,82 @@ function nextState(
   }
 }
 
+type LockedState = {
+  id: string;
+  openedAt: Date | null;
+  readAt: Date | null;
+  savedAt: Date | null;
+  hiddenAt: Date | null;
+};
+
+/** Блокирует строку статьи, затем состояние и предпочтение категории, если они есть. */
+async function lockSignalRows(
+  tx: PrismaTx,
+  userId: string,
+  articleId: string,
+  categoryId: string,
+): Promise<{ state: LockedState | null; weight: number }> {
+  const articles = await tx.$queryRaw<Array<{ id: string }>>`
+    SELECT id
+    FROM "NewsArticle"
+    WHERE id = ${articleId}::uuid
+    FOR UPDATE
+  `;
+  if (articles.length === 0) {
+    throw new Error("Статья исчезла во время транзакции.");
+  }
+
+  const states = await tx.$queryRaw<LockedState[]>`
+    SELECT id, "openedAt", "readAt", "savedAt", "hiddenAt"
+    FROM "ArticleState"
+    WHERE "userId" = ${userId}::uuid AND "articleId" = ${articleId}::uuid
+    FOR UPDATE
+  `;
+
+  const prefs = await tx.$queryRaw<Array<{ weight: number }>>`
+    SELECT weight
+    FROM "UserPreference"
+    WHERE "userId" = ${userId}::uuid AND "categoryId" = ${categoryId}
+    FOR UPDATE
+  `;
+
+  return {
+    state: states[0] ?? null,
+    weight: prefs[0]?.weight ?? WEIGHT_INITIAL,
+  };
+}
+
 /**
- * Пишет состояние статьи и взаимодействие.
- * Пересчёт веса через applyUserSignal — пункт 16 плана.
+ * Пишет состояние статьи, взаимодействие и при реальном переходе —
+ * вес с журналом в одной транзакции.
  */
 export async function recordArticleSignalForUser(
   userId: string,
+  timeZone: string,
   articleId: string,
   signal: ArticleSignal,
   restoreSaved = false,
 ): Promise<ActionResult<ArticleSignalResult>> {
+  if (!isTimeZoneId(timeZone)) {
+    return actionFail("VALIDATION", "Некорректный пояс.");
+  }
+
   const article = await prisma.newsArticle.findUnique({
     where: { id: articleId },
-    select: { id: true },
+    select: { id: true, categoryId: true },
   });
   if (!article) return actionFail("NOT_FOUND", "Статья не найдена.");
+  if (!isCategory(article.categoryId)) {
+    return actionFail("UNEXPECTED", "У статьи неизвестная категория.");
+  }
 
+  const categoryId = article.categoryId;
+  const categoryTitle = NEWS_CATEGORY_LABEL[categoryId];
   const now = new Date();
 
   const result = await prisma.$transaction(async (tx) => {
-    const existing = await tx.articleState.findUnique({
-      where: { userId_articleId: { userId, articleId } },
-    });
+    const locked = await lockSignalRows(tx, userId, articleId, categoryId);
+    const existing = locked.state;
 
     const current: StateStamp = existing ?? {
       openedAt: null,
@@ -292,7 +353,36 @@ export async function recordArticleSignalForUser(
       });
     }
 
-    // applyUserSignal подключается в пункте 16.
+    let weightChange: ArticleSignalResult["weightChange"] = null;
+
+    if (transition.applied) {
+      const spentToday = await sumSpentToday(tx, {
+        userId,
+        categoryId,
+        timeZone,
+        now,
+      });
+
+      const change = await applyUserSignal(tx, {
+        userId,
+        categoryId,
+        categoryTitle,
+        signal,
+        articleId,
+        currentWeight: locked.weight,
+        spentToday,
+      });
+
+      if (shouldExplainWeight(change)) {
+        weightChange = {
+          categoryTitle,
+          oldWeight: change.oldWeight,
+          newWeight: change.newWeight,
+          reason: change.reason,
+          clip: change.clip,
+        };
+      }
+    }
 
     return {
       state: {
@@ -301,7 +391,7 @@ export async function recordArticleSignalForUser(
         saved: Boolean(state.savedAt),
         hidden: Boolean(state.hiddenAt),
       },
-      weightChange: null,
+      weightChange,
     } satisfies ArticleSignalResult;
   });
 

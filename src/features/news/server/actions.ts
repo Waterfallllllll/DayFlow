@@ -51,6 +51,7 @@ export async function recordArticleSignal(
     const user = await getDemoUser();
     return recordArticleSignalForUser(
       user.id,
+      user.timezone,
       parsed.data.articleId,
       parsed.data.signal,
       parsed.data.restoreSaved ?? false,

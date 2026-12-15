@@ -451,3 +451,18 @@ Prisma 7.10 не принимает `CHECK` в `schema.prisma`, поэтому �
 - `scripts/allow-server-only.cjs`
 - `scripts/empty.cjs`
 - `eslint.config.mjs`
+
+## 2026-12-15 — Жест статьи, вес и журнал в одной транзакции
+
+`recordArticleSignal` при реальном переходе состояния в той же транзакции вызывает `applyUserSignal`: блокирует статью, состояние и предпочтение (`FOR UPDATE`), пишет `ArticleState` и `UserInteraction`, пересчитывает вес с суточным лимитом и добавляет `AdaptationLog` даже при нулевой дельте из-за лимита. Повторный `OPEN` без смены состояния журнал весов не пишет. Ответ с `weightChange` показывает тост на ленте.
+
+Интеграционные проверки: `SAVE` даёт `appliedDelta = 180`, повторный `OPEN` — одна строка журнала.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/features/news/server/articles.ts`
+- `src/features/news/server/actions.ts`
+- `src/features/news/server/articles.integration.test.ts`
+- `docs/progress.md`
