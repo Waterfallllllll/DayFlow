@@ -111,4 +111,54 @@ describe("предпочтения персонализации", { concurrency:
     if (!resetAgain.ok) return;
     assert.equal(resetAgain.data.resetCount, 0);
   });
+
+  it("сброс ставит 1000 и не очищает ArticleState", async () => {
+    const user = await demoUser();
+    await restoreTech(user.id);
+
+    const article = await prisma.newsArticle.findFirstOrThrow({
+      where: { categoryId: "technology", origin: "SEED" },
+      orderBy: { id: "asc" },
+    });
+
+    await prisma.articleState.upsert({
+      where: {
+        userId_articleId: { userId: user.id, articleId: article.id },
+      },
+      create: {
+        userId: user.id,
+        articleId: article.id,
+        savedAt: new Date(),
+        hiddenAt: new Date(),
+      },
+      update: {
+        savedAt: new Date(),
+        hiddenAt: new Date(),
+      },
+    });
+
+    await setCategoryWeightRecord(user.id, "technology", 1500);
+    const result = await resetAdaptationRecord(user.id);
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+
+    const preference = await prisma.userPreference.findUniqueOrThrow({
+      where: {
+        userId_categoryId: { userId: user.id, categoryId: "technology" },
+      },
+    });
+    assert.equal(preference.weight, WEIGHT_INITIAL);
+
+    const state = await prisma.articleState.findUniqueOrThrow({
+      where: {
+        userId_articleId: { userId: user.id, articleId: article.id },
+      },
+    });
+    assert.ok(state.savedAt);
+    assert.ok(state.hiddenAt);
+
+    await prisma.articleState.deleteMany({
+      where: { userId: user.id, articleId: article.id },
+    });
+  });
 });

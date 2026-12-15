@@ -466,3 +466,23 @@ Prisma 7.10 не принимает `CHECK` в `schema.prisma`, поэтому �
 - `src/features/news/server/actions.ts`
 - `src/features/news/server/articles.integration.test.ts`
 - `docs/progress.md`
+
+## 2026-12-15 — Тесты серии, ранга, шага веса и сценарий 5.1
+
+`npm test` гоняет unit по серии (`stats.test.ts`), шагу веса (`signal.test.ts`) и рангу (`rank.test.ts`). `npm run test:integration` поднимает сервисы привычек, календаря, новостей и персонализации против PostgreSQL; добавлена проверка, что сброс весов не чистит `ArticleState`.
+
+`npm run test:e2e` — Playwright по сценарию 5.1: две отметки привычек с reload, событие на завтра, сохранение новости с тостом `1,00 → 1,18`, журнал на `/adaptation`, сброс к `1,00`. Сервер для E2E — `next start` и установленный Chrome: у Playwright Chromium на `next dev` ломалась гидратация из‑за HMR.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `package.json`
+- `package-lock.json`
+- `playwright.config.ts`
+- `e2e/main-scenario.spec.ts`
+- `src/features/adaptation/server/preferences.integration.test.ts`
+- `README.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/progress.md`
+- `.gitignore`

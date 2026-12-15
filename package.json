@@ -11,8 +11,13 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:reset": "tsx prisma/seed.ts --reset",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test": "node --import tsx --test src/features/habits/domain/stats.test.ts src/features/adaptation/domain/signal.test.ts src/features/adaptation/domain/rank.test.ts",
+    "test:integration": "node --require dotenv/config --require ./scripts/allow-server-only.cjs --import tsx --test src/features/habits/server/completion.integration.test.ts src/features/calendar/server/events.integration.test.ts src/features/news/server/articles.integration.test.ts src/features/adaptation/server/preferences.integration.test.ts",
+    "test:e2e": "playwright test",
+    "test:all": "npm test && npm run test:integration && npm run test:e2e"
   },
+
   "engines": {
     "node": ">=20.9.0"
   },
@@ -37,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

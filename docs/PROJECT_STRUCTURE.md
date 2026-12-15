@@ -64,8 +64,8 @@ prisma/
 prisma.config.ts
 docker-compose.yml
 .env.example
-vitest.config.ts
 playwright.config.ts
+e2e/
 docs/
   TECHNICAL_SPECIFICATION.md
   PROJECT_STRUCTURE.md
