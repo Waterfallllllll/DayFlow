@@ -1,6 +1,4 @@
-import "dotenv/config";
-import assert from "node:assert/strict";
-import { after, describe, it } from "node:test";
+import { afterAll, describe, expect, it } from "vitest";
 import { WEIGHT_INITIAL } from "@/features/adaptation/domain/constants";
 import { REASON_SAVE } from "@/features/adaptation/domain/reasons";
 import { recordArticleSignalForUser } from "@/features/news/server/articles";
@@ -47,8 +45,8 @@ async function restoreProbe(userId: string, articleId: string) {
   ]);
 }
 
-describe("сигнал статьи и вес", { concurrency: 1 }, () => {
-  after(async () => {
+describe("сигнал статьи и вес", () => {
+  afterAll(async () => {
     const user = await prisma.user.findUnique({ where: { email: demoEmail() } });
     if (user) {
       const article = await prisma.newsArticle.findUnique({
@@ -70,21 +68,21 @@ describe("сигнал статьи и вес", { concurrency: 1 }, () => {
       article.id,
       "SAVE",
     );
-    assert.equal(result.ok, true);
+    expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    assert.equal(result.data.state.saved, true);
-    assert.ok(result.data.weightChange);
-    assert.equal(result.data.weightChange?.oldWeight, WEIGHT_INITIAL);
-    assert.equal(result.data.weightChange?.newWeight, 1180);
-    assert.equal(result.data.weightChange?.reason, REASON_SAVE);
+    expect(result.data.state.saved).toBe(true);
+    expect(result.data.weightChange).toBeTruthy();
+    expect(result.data.weightChange?.oldWeight).toBe(WEIGHT_INITIAL);
+    expect(result.data.weightChange?.newWeight).toBe(1180);
+    expect(result.data.weightChange?.reason).toBe(REASON_SAVE);
 
     const preference = await prisma.userPreference.findUniqueOrThrow({
       where: {
         userId_categoryId: { userId: user.id, categoryId: "technology" },
       },
     });
-    assert.equal(preference.weight, 1180);
+    expect(preference.weight).toBe(1180);
 
     const log = await prisma.adaptationLog.findFirst({
       where: {
@@ -94,10 +92,10 @@ describe("сигнал статьи и вес", { concurrency: 1 }, () => {
       },
       orderBy: { createdAt: "desc" },
     });
-    assert.ok(log);
-    assert.equal(log.appliedDelta, 180);
-    assert.equal(log.oldWeight, WEIGHT_INITIAL);
-    assert.equal(log.newWeight, 1180);
+    expect(log).toBeTruthy();
+    expect(log.appliedDelta).toBe(180);
+    expect(log.oldWeight).toBe(WEIGHT_INITIAL);
+    expect(log.newWeight).toBe(1180);
   });
 
   it("повторный OPEN не добавляет вторую строку журнала весов", async () => {
@@ -111,9 +109,9 @@ describe("сигнал статьи и вес", { concurrency: 1 }, () => {
       article.id,
       "OPEN",
     );
-    assert.equal(first.ok, true);
+    expect(first.ok).toBe(true);
     if (!first.ok) return;
-    assert.ok(first.data.weightChange);
+    expect(first.data.weightChange).toBeTruthy();
 
     const second = await recordArticleSignalForUser(
       user.id,
@@ -121,9 +119,9 @@ describe("сигнал статьи и вес", { concurrency: 1 }, () => {
       article.id,
       "OPEN",
     );
-    assert.equal(second.ok, true);
+    expect(second.ok).toBe(true);
     if (!second.ok) return;
-    assert.equal(second.data.weightChange, null);
+    expect(second.data.weightChange).toBe(null);
 
     const logs = await prisma.adaptationLog.findMany({
       where: {
@@ -132,11 +130,11 @@ describe("сигнал статьи и вес", { concurrency: 1 }, () => {
         signal: "OPEN",
       },
     });
-    assert.equal(logs.length, 1);
+    expect(logs.length).toBe(1);
 
     const interactions = await prisma.userInteraction.count({
       where: { userId: user.id, articleId: article.id, signal: "OPEN" },
     });
-    assert.equal(interactions, 2);
+    expect(interactions).toBe(2);
   });
 });

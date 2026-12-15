@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   eventFromInstants,
   eventInstants,
@@ -24,8 +23,8 @@ describe("границы события", () => {
   it("весь день хранится полуинтервалом местных полуночей и читается обратно", () => {
     const bounds = eventInstants(day, "Europe/Moscow");
 
-    assert.equal(bounds.startsAt.toISOString(), "2026-01-14T21:00:00.000Z");
-    assert.equal(bounds.endsAt.toISOString(), "2026-01-16T21:00:00.000Z");
+    expect(bounds.startsAt.toISOString()).toBe("2026-01-14T21:00:00.000Z");
+    expect(bounds.endsAt.toISOString()).toBe("2026-01-16T21:00:00.000Z");
 
     const back = eventFromInstants(
       {
@@ -40,10 +39,10 @@ describe("границы события", () => {
       "Europe/Moscow",
     );
 
-    assert.equal(back.startDate, "2026-01-15");
-    assert.equal(back.endDate, "2026-01-16");
-    assert.equal(back.startHour, 0);
-    assert.equal(back.endHour, 0);
+    expect(back.startDate).toBe("2026-01-15");
+    expect(back.endDate).toBe("2026-01-16");
+    expect(back.startHour).toBe(0);
+    expect(back.endHour).toBe(0);
   });
 
   it("событие, которое кончается в местную полночь, не входит в следующий день", () => {
@@ -66,8 +65,8 @@ describe("границы события", () => {
       endMinute: 0,
     };
 
-    assert.equal(overlapsLocalRange(late, "2026-01-15", "2026-01-15"), false);
-    assert.equal(overlapsLocalRange(late, "2026-01-14", "2026-01-14"), true);
-    assert.equal(overlapsLocalRange(early, "2026-01-15", "2026-01-15"), true);
+    expect(overlapsLocalRange(late, "2026-01-15", "2026-01-15")).toBe(false);
+    expect(overlapsLocalRange(late, "2026-01-14", "2026-01-14")).toBe(true);
+    expect(overlapsLocalRange(early, "2026-01-15", "2026-01-15")).toBe(true);
   });
 });

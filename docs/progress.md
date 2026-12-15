@@ -1,5 +1,29 @@
 # Прогресс
 
+## 2026-12-15 — Vitest, RTL и покрытие сценариев §20
+
+Перешли с `node:test` на Vitest 5 с проектами `unit` / `component` / `integration`. Добавлены component-тесты по ТЗ §20: отметка привычки со счётчиком и откатом, пустое название события, тост веса `1,00 → 1,18`, подтверждение удаления. Скрипты: `test`, `test:unit`, `test:component`, `test:integration`. Стек в §9 ТЗ обновлён (Vitest, RTL, user-event, jest-dom, jsdom).
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `package.json`
+- `package-lock.json`
+- `vitest.config.mts`
+- `vitest.setup.ts`
+- `vitest.integration.setup.ts`
+- `src/features/**/*.test.ts`
+- `src/features/**/*.integration.test.ts`
+- `src/features/habits/components/today-habit-list.test.tsx`
+- `src/features/calendar/components/event-dialog.test.tsx`
+- `src/features/news/components/news-feed-panel.test.tsx`
+- `src/components/ui/confirm-dialog.test.tsx`
+- `docs/TECHNICAL_SPECIFICATION.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `README.md`
+- `docs/progress.md`
+
 ## 2026-12-15 — Оценка оптимизации и точечные правки
 
 По навыку optimization-review: LCP ~1,6–1,8 с (TTFB ~1 с на `next dev`), CLS 0. Redis и кэш персональных чтений не внедрялись — против ТЗ. Сделаны безопасные правки без смены поведения продукта.

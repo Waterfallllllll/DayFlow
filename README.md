@@ -69,8 +69,10 @@ DEMO_USER_EMAIL=demo@dayflow.local
 | `db:seed` | Идемпотентный seed |
 | `db:reset` | Очистить данные приложения и вызвать seed |
 | `postinstall` | `prisma generate` |
-| `test` | Unit: серия, шаг веса, ранг |
-| `test:integration` | Сервисы против локальной PostgreSQL |
+| `test` | Vitest: unit и component |
+| `test:unit` | Только доменные unit-тесты |
+| `test:component` | React Testing Library |
+| `test:integration` | Vitest + PostgreSQL, сервисы без HTTP |
 | `test:e2e` | Playwright, основной сценарий 5.1 |
 
 Перед `test:integration` и `test:e2e` база из `DATABASE_URL` должна быть запущена и с миграциями. E2E перед прогоном делает `db:reset`, поднимает `next start` на порту 3000 и использует установленный Chrome (`channel: chrome`). Сначала соберите приложение: `npm run build`. Для отладки на `next dev` задайте `PLAYWRIGHT_WEB_SERVER=dev`.

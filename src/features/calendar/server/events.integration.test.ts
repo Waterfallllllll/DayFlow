@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { after, describe, it } from "node:test";
+import { afterAll, describe, expect, it } from "vitest";
 import { addIsoDays } from "@/features/calendar/domain/dates";
 import { formatIsoDate, zonedWallTime } from "@/features/calendar/domain/time";
 import {
@@ -44,8 +43,8 @@ async function removeProbe(userId: string) {
   });
 }
 
-describe("события календаря", { concurrency: 1 }, () => {
-  after(async () => {
+describe("события календаря", () => {
+  afterAll(async () => {
     const user = await prisma.user.findUnique({ where: { email: demoEmail() } });
     if (user) await removeProbe(user.id);
     await prisma.$disconnect();
@@ -70,27 +69,24 @@ describe("события календаря", { concurrency: 1 }, () => {
         endMinute: 15,
       }),
     );
-    assert.equal(created.ok, true);
+    expect(created.ok).toBe(true);
     if (!created.ok) return;
 
     try {
       const found = await listEventsInRange(user.id, user.timezone, tomorrow, tomorrow);
       const event = found.find((item) => item.id === created.data.id);
-      assert.ok(event);
-      assert.equal(event.title, title);
-      assert.equal(event.description, "заметка");
-      assert.equal(event.startHour, 10);
-      assert.equal(event.startMinute, 0);
-      assert.equal(event.endHour, 11);
-      assert.equal(event.endMinute, 15);
+      expect(event).toBeTruthy();
+      expect(event.title).toBe(title);
+      expect(event.description).toBe("заметка");
+      expect(event.startHour).toBe(10);
+      expect(event.startMinute).toBe(0);
+      expect(event.endHour).toBe(11);
+      expect(event.endMinute).toBe(15);
 
       const stored = await prisma.event.findUniqueOrThrow({
         where: { id: created.data.id },
       });
-      assert.equal(
-        stored.startsAt.toISOString(),
-        new Date(zonedWallTime(tomorrow, 10, 0, user.timezone).getTime()).toISOString(),
-      );
+      expect(stored.startsAt.toISOString()).toBe(new Date(zonedWallTime(tomorrow, 10, 0, user.timezone).getTime()).toISOString(),);
 
       const elsewhere = await listEventsInRange(
         user.id,
@@ -98,29 +94,20 @@ describe("события календаря", { concurrency: 1 }, () => {
         addIsoDays(tomorrow, 2),
         addIsoDays(tomorrow, 2),
       );
-      assert.equal(
-        elsewhere.some((item) => item.id === created.data.id),
-        false,
-      );
+      expect(elsewhere.some((item) => item.id === created.data.id)).toBe(false,);
 
       const renamed = `${PROBE}правка ${crypto.randomUUID()}`;
       const updated = await updateEventRecord(user.id, user.timezone, created.data.id, {
         ...draft({ title: renamed, startDate: tomorrow, endDate: tomorrow }),
       });
-      assert.equal(updated.ok, true);
+      expect(updated.ok).toBe(true);
       const afterUpdate = await listEventsInRange(user.id, user.timezone, tomorrow, tomorrow);
-      assert.equal(
-        afterUpdate.find((item) => item.id === created.data.id)?.title,
-        renamed,
-      );
+      expect(afterUpdate.find((item) => item.id === created.data.id)?.title).toBe(renamed,);
 
       const removed = await deleteEventRecord(user.id, created.data.id);
-      assert.equal(removed.ok, true);
+      expect(removed.ok).toBe(true);
       const afterDelete = await listEventsInRange(user.id, user.timezone, tomorrow, tomorrow);
-      assert.equal(
-        afterDelete.some((item) => item.id === created.data.id),
-        false,
-      );
+      expect(afterDelete.some((item) => item.id === created.data.id)).toBe(false,);
     } finally {
       await prisma.event.deleteMany({ where: { id: created.data.id } });
     }
@@ -156,20 +143,14 @@ describe("события календаря", { concurrency: 1 }, () => {
         endMinute: 0,
       }),
     );
-    assert.equal(late.ok, true);
-    assert.equal(early.ok, true);
+    expect(late.ok).toBe(true);
+    expect(early.ok).toBe(true);
     if (!late.ok || !early.ok) return;
 
     try {
       const nextDay = await listEventsInRange(user.id, user.timezone, tomorrow, tomorrow);
-      assert.equal(
-        nextDay.some((item) => item.id === late.data.id),
-        false,
-      );
-      assert.equal(
-        nextDay.some((item) => item.id === early.data.id),
-        true,
-      );
+      expect(nextDay.some((item) => item.id === late.data.id)).toBe(false,);
+      expect(nextDay.some((item) => item.id === early.data.id)).toBe(true,);
     } finally {
       await prisma.event.deleteMany({
         where: { id: { in: [late.data.id, early.data.id] } },
@@ -187,10 +168,10 @@ describe("события календаря", { concurrency: 1 }, () => {
         displayName: originalName,
         timezone: "UTC",
       });
-      assert.equal(saved.ok, true);
+      expect(saved.ok).toBe(true);
 
       const fresh = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-      assert.equal(fresh.timezone, "UTC");
+      expect(fresh.timezone).toBe("UTC");
 
       const created = await createEventRecord(
         user.id,
@@ -201,16 +182,16 @@ describe("события календаря", { concurrency: 1 }, () => {
           endDate: "2026-06-15",
         }),
       );
-      assert.equal(created.ok, true);
+      expect(created.ok).toBe(true);
       if (!created.ok) return;
 
       const stored = await prisma.event.findUniqueOrThrow({
         where: { id: created.data.id },
       });
-      assert.equal(stored.startsAt.toISOString(), "2026-06-15T10:00:00.000Z");
+      expect(stored.startsAt.toISOString()).toBe("2026-06-15T10:00:00.000Z");
 
       const listed = await listEventsInRange(user.id, "UTC", "2026-06-15", "2026-06-15");
-      assert.equal(listed.find((item) => item.id === created.data.id)?.startHour, 10);
+      expect(listed.find((item) => item.id === created.data.id)?.startHour).toBe(10);
       await prisma.event.delete({ where: { id: created.data.id } });
     } finally {
       await prisma.user.update({

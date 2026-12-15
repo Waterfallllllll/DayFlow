@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { addCalendarDays, weekStart, weekdayIndex } from "./civil-date";
 import { DAILY_MASK } from "./schedule";
 import { currentStreak, periodProgress } from "./stats";
@@ -22,19 +21,16 @@ describe("currentStreak", () => {
   const threeBack = addCalendarDays(today, -3);
 
   it("считает три дня назад, если сегодня ещё не отмечен", () => {
-    assert.equal(
-      currentStreak([yesterday, dayBefore, threeBack], DAILY_MASK, today),
-      3,
-    );
+    expect(currentStreak([yesterday, dayBefore, threeBack], DAILY_MASK, today)).toBe(3,);
   });
 
   it("обрывается на пустом запланированном дне", () => {
-    assert.equal(currentStreak([yesterday], DAILY_MASK, today), 1);
-    assert.equal(currentStreak([yesterday, threeBack], DAILY_MASK, today), 1);
+    expect(currentStreak([yesterday], DAILY_MASK, today)).toBe(1);
+    expect(currentStreak([yesterday, threeBack], DAILY_MASK, today)).toBe(1);
   });
 
   it("включает сегодня, если сегодняшний день уже отмечен", () => {
-    assert.equal(currentStreak([today, yesterday], DAILY_MASK, today), 2);
+    expect(currentStreak([today, yesterday], DAILY_MASK, today)).toBe(2);
   });
 
   it("пропускает незапланированный четверг в маске понедельник/среда/пятница", () => {
@@ -42,15 +38,12 @@ describe("currentStreak", () => {
     const wednesday = addCalendarDays(friday, -2);
     const monday = addCalendarDays(friday, -4);
 
-    assert.equal(weekdayIndex(friday), 4);
-    assert.equal(weekdayIndex(wednesday), 2);
-    assert.equal(weekdayIndex(monday), 0);
-    assert.equal(currentStreak([wednesday, monday], MON_WED_FRI, friday), 2);
-    assert.equal(
-      currentStreak([friday, wednesday, monday], MON_WED_FRI, friday),
-      3,
-    );
-    assert.equal(currentStreak([monday], MON_WED_FRI, friday), 0);
+    expect(weekdayIndex(friday)).toBe(4);
+    expect(weekdayIndex(wednesday)).toBe(2);
+    expect(weekdayIndex(monday)).toBe(0);
+    expect(currentStreak([wednesday, monday], MON_WED_FRI, friday)).toBe(2);
+    expect(currentStreak([friday, wednesday, monday], MON_WED_FRI, friday)).toBe(3,);
+    expect(currentStreak([monday], MON_WED_FRI, friday)).toBe(0);
   });
 });
 
@@ -60,8 +53,8 @@ describe("periodProgress", () => {
     const start = weekStart(wednesday);
     const progress = periodProgress([start], MON_WED_FRI, start, wednesday);
 
-    assert.equal(weekdayIndex(start), 0);
-    assert.equal(progress.scheduled, 2);
-    assert.equal(progress.completed, 1);
+    expect(weekdayIndex(start)).toBe(0);
+    expect(progress.scheduled).toBe(2);
+    expect(progress.completed).toBe(1);
   });
 });

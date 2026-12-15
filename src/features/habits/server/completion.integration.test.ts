@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { after, describe, it } from "node:test";
+import { afterAll, describe, expect, it } from "vitest";
 import { formatIsoDate } from "@/features/calendar/domain/time";
 import { civilDateUtc, isoFromDbDate } from "@/features/habits/domain/db-date";
 import {
@@ -44,7 +43,7 @@ async function removeProbe(userId: string) {
 }
 
 describe("отметка привычки", () => {
-  after(async () => {
+  afterAll(async () => {
     const user = await prisma.user.findUnique({ where: { email: demoEmail() } });
     if (user) await removeProbe(user.id);
     await prisma.$disconnect();
@@ -54,7 +53,7 @@ describe("отметка привычки", () => {
     const user = await demoUser();
     const today = formatIsoDate(new Date(), user.timezone);
     const created = await createHabitRecord(user.id, probeDraft());
-    assert.equal(created.ok, true);
+    expect(created.ok).toBe(true);
     if (!created.ok) return;
 
     try {
@@ -63,13 +62,13 @@ describe("отметка привычки", () => {
         insertHabitCompletion(created.data.id, day),
         insertHabitCompletion(created.data.id, day),
       ]);
-      assert.ok(first === "created" || second === "created");
+      expect(first === "created" || second === "created").toBeTruthy();
 
       const rows = await prisma.habitCompletion.findMany({
         where: { habitId: created.data.id },
       });
-      assert.equal(rows.length, 1);
-      assert.equal(isoFromDbDate(rows[0].completedOn), today);
+      expect(rows.length).toBe(1);
+      expect(isoFromDbDate(rows[0].completedOn)).toBe(today);
 
       const renamed = await updateHabitRecord(user.id, created.data.id, {
         ...draft,
@@ -77,29 +76,23 @@ describe("отметка привычки", () => {
         note: "заметка",
         color: "MOSS",
       });
-      assert.equal(renamed.ok, true);
-      assert.equal(
-        await prisma.habitCompletion.count({ where: { habitId: created.data.id } }),
-        1,
-      );
+      expect(renamed.ok).toBe(true);
+      expect(await prisma.habitCompletion.count({ where: { habitId: created.data.id } })).toBe(1,);
 
       const removed = await toggleHabitRecord(user.id, user.timezone, {
         habitId: created.data.id,
       });
-      assert.equal(removed.ok, true);
-      if (removed.ok) assert.equal(removed.data.completed, false);
-      assert.equal(
-        await prisma.habitCompletion.count({ where: { habitId: created.data.id } }),
-        0,
-      );
+      expect(removed.ok).toBe(true);
+      if (removed.ok) expect(removed.data.completed).toBe(false);
+      expect(await prisma.habitCompletion.count({ where: { habitId: created.data.id } })).toBe(0,);
 
       const marked = await toggleHabitRecord(user.id, user.timezone, {
         habitId: created.data.id,
       });
-      assert.equal(marked.ok, true);
+      expect(marked.ok).toBe(true);
       if (marked.ok) {
-        assert.equal(marked.data.completed, true);
-        assert.equal(marked.data.streak >= 1, true);
+        expect(marked.data.completed).toBe(true);
+        expect(marked.data.streak >= 1).toBe(true);
       }
     } finally {
       await prisma.habit.deleteMany({ where: { id: created.data.id } });
@@ -109,48 +102,39 @@ describe("отметка привычки", () => {
   it("архив сохраняет отметки, возврат и удаление подчиняются правилам", async () => {
     const user = await demoUser();
     const created = await createHabitRecord(user.id, probeDraft());
-    assert.equal(created.ok, true);
+    expect(created.ok).toBe(true);
     if (!created.ok) return;
 
     try {
       const marked = await toggleHabitRecord(user.id, user.timezone, {
         habitId: created.data.id,
       });
-      assert.equal(marked.ok, true);
+      expect(marked.ok).toBe(true);
 
       const blocked = await deleteHabitRecord(user.id, created.data.id);
-      assert.equal(blocked.ok, false);
-      if (!blocked.ok) assert.equal(blocked.error.code, "CONFLICT");
+      expect(blocked.ok).toBe(false);
+      if (!blocked.ok) expect(blocked.error.code).toBe("CONFLICT");
 
       const archived = await archiveHabitRecord(user.id, created.data.id);
-      assert.equal(archived.ok, true);
+      expect(archived.ok).toBe(true);
       const stored = await prisma.habit.findUniqueOrThrow({
         where: { id: created.data.id },
       });
-      assert.ok(stored.archivedAt);
-      assert.equal(
-        await prisma.habitCompletion.count({ where: { habitId: created.data.id } }),
-        1,
-      );
+      expect(stored.archivedAt).toBeTruthy();
+      expect(await prisma.habitCompletion.count({ where: { habitId: created.data.id } })).toBe(1,);
 
       const restored = await restoreHabitRecord(user.id, created.data.id);
-      assert.equal(restored.ok, true);
+      expect(restored.ok).toBe(true);
       const active = await prisma.habit.findUniqueOrThrow({
         where: { id: created.data.id },
       });
-      assert.equal(active.archivedAt, null);
+      expect(active.archivedAt).toBe(null);
 
       await archiveHabitRecord(user.id, created.data.id);
       const removed = await deleteHabitRecord(user.id, created.data.id);
-      assert.equal(removed.ok, true);
-      assert.equal(
-        await prisma.habit.count({ where: { id: created.data.id } }),
-        0,
-      );
-      assert.equal(
-        await prisma.habitCompletion.count({ where: { habitId: created.data.id } }),
-        0,
-      );
+      expect(removed.ok).toBe(true);
+      expect(await prisma.habit.count({ where: { id: created.data.id } })).toBe(0,);
+      expect(await prisma.habitCompletion.count({ where: { habitId: created.data.id } })).toBe(0,);
     } finally {
       await prisma.habit.deleteMany({ where: { id: created.data.id } });
     }

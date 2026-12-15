@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   canonicalizeUrl,
   isTitleDuplicate,
@@ -8,22 +7,19 @@ import {
 
 describe("canonicalizeUrl", () => {
   it("приводит хост к нижнему регистру и убирает hash и трекинг", () => {
-    assert.equal(
-      canonicalizeUrl(
+    expect(canonicalizeUrl(
         "https://Example.com/posts/1?utm_source=rss&utm_medium=feed&id=1#top",
-      ),
-      "https://example.com/posts/1?id=1",
-    );
+      )).toBe("https://example.com/posts/1?id=1",);
   });
 
   it("отклоняет не-https", () => {
-    assert.equal(canonicalizeUrl("http://example.com/a"), null);
+    expect(canonicalizeUrl("http://example.com/a")).toBe(null);
   });
 });
 
 describe("titleKey", () => {
   it("нормализует регистр и пробелы", () => {
-    assert.equal(titleKey("  Hello, World!  "), "hello world");
+    expect(titleKey("  Hello, World!  ")).toBe("hello world");
   });
 });
 
@@ -33,7 +29,7 @@ describe("isTitleDuplicate", () => {
     const near = new Date("2025-12-17T09:00:00Z");
     const far = new Date("2025-12-19T10:00:01Z");
 
-    assert.equal(isTitleDuplicate(left, near), true);
-    assert.equal(isTitleDuplicate(left, far), false);
+    expect(isTitleDuplicate(left, near)).toBe(true);
+    expect(isTitleDuplicate(left, far)).toBe(false);
   });
 });

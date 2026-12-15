@@ -641,8 +641,9 @@ Lucide, размер по умолчанию 16 px, `strokeWidth` 1.75. В за�
 | React Hook Form и `@hookform/resolvers` | Диалоги привычки, события и настроек |
 | date-fns и `@date-fns/tz` | Календарные расчёты и стенное время в поясе пользователя. Локаль `ru` |
 | fast-xml-parser | Разбор RSS и Atom без отдельного HTTP-клиента-комбайна |
-| Vitest | Доменные тесты |
-| React Testing Library | Состояния контролов |
+| Vitest 5 | Unit, component и integration: проекты `unit` / `component` / `integration` в `vitest.config.ts` |
+| React Testing Library, `@testing-library/user-event`, `@testing-library/jest-dom` | Component-тесты контролов с подменой Server Actions |
+| jsdom | DOM-окружение для component-проекта Vitest |
 | Playwright | Основной сценарий в браузере |
 | ESLint и Prettier | Уже существующий ESLint Next и единый формат |
 | Docker Compose | Локальный PostgreSQL |
@@ -796,7 +797,9 @@ prisma/
 prisma.config.ts
 docker-compose.yml
 .env.example
-vitest.config.ts
+vitest.config.mts
+vitest.setup.ts
+vitest.integration.setup.ts
 playwright.config.ts
 ```
 
@@ -1476,8 +1479,10 @@ DEMO_USER_EMAIL=demo@dayflow.local
 | `db:migrate` | применить миграции |
 | `db:seed` | идемпотентный seed |
 | `db:reset` | очистить данные приложения и вызвать seed |
-| `test` | Vitest, unit |
-| `test:integration` | Vitest, база `dayflow_test` |
+| `test` | Vitest: unit + component |
+| `test:unit` | Vitest, только домен |
+| `test:component` | Vitest + React Testing Library |
+| `test:integration` | Vitest, сервисы против PostgreSQL |
 | `test:e2e` | Playwright |
 | `postinstall` | `prisma generate` |
 

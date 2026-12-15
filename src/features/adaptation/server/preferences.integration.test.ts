@@ -1,6 +1,4 @@
-import "dotenv/config";
-import assert from "node:assert/strict";
-import { after, describe, it } from "node:test";
+import { afterAll, describe, expect, it } from "vitest";
 import { WEIGHT_INITIAL } from "@/features/adaptation/domain/constants";
 import { REASON_MANUAL } from "@/features/adaptation/domain/reasons";
 import {
@@ -37,11 +35,11 @@ async function restoreTech(userId: string) {
       userId_categoryId: { userId, categoryId: "technology" },
     },
   });
-  assert.equal(preference.weight, WEIGHT_INITIAL);
+  expect(preference.weight).toBe(WEIGHT_INITIAL);
 }
 
-describe("предпочтения персонализации", { concurrency: 1 }, () => {
-  after(async () => {
+describe("предпочтения персонализации", () => {
+  afterAll(async () => {
     const user = await prisma.user.findUnique({ where: { email: demoEmail() } });
     if (user) await restoreTech(user.id);
     await prisma.$disconnect();
@@ -52,19 +50,19 @@ describe("предпочтения персонализации", { concurrency:
     await restoreTech(user.id);
 
     const result = await setCategoryWeightRecord(user.id, "technology", 1200);
-    assert.equal(result.ok, true);
+    expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    assert.equal(result.data.oldWeight, WEIGHT_INITIAL);
-    assert.equal(result.data.newWeight, 1200);
-    assert.equal(result.data.reason, REASON_MANUAL);
+    expect(result.data.oldWeight).toBe(WEIGHT_INITIAL);
+    expect(result.data.newWeight).toBe(1200);
+    expect(result.data.reason).toBe(REASON_MANUAL);
 
     const preference = await prisma.userPreference.findUniqueOrThrow({
       where: {
         userId_categoryId: { userId: user.id, categoryId: "technology" },
       },
     });
-    assert.equal(preference.weight, 1200);
+    expect(preference.weight).toBe(1200);
 
     const log = await prisma.adaptationLog.findFirst({
       where: {
@@ -74,10 +72,10 @@ describe("предпочтения персонализации", { concurrency:
       },
       orderBy: { createdAt: "desc" },
     });
-    assert.ok(log);
-    assert.equal(log.appliedDelta, 200);
-    assert.equal(log.oldWeight, WEIGHT_INITIAL);
-    assert.equal(log.newWeight, 1200);
+    expect(log).toBeTruthy();
+    expect(log.appliedDelta).toBe(200);
+    expect(log.oldWeight).toBe(WEIGHT_INITIAL);
+    expect(log.newWeight).toBe(1200);
   });
 
   it("сброс возвращает 1000 и пишет журнал только для изменённых", async () => {
@@ -90,26 +88,26 @@ describe("предпочтения персонализации", { concurrency:
     });
 
     const result = await resetAdaptationRecord(user.id);
-    assert.equal(result.ok, true);
+    expect(result.ok).toBe(true);
     if (!result.ok) return;
-    assert.ok(result.data.resetCount >= 1);
+    expect(result.data.resetCount >= 1).toBeTruthy();
 
     const preference = await prisma.userPreference.findUniqueOrThrow({
       where: {
         userId_categoryId: { userId: user.id, categoryId: "technology" },
       },
     });
-    assert.equal(preference.weight, WEIGHT_INITIAL);
+    expect(preference.weight).toBe(WEIGHT_INITIAL);
 
     const after = await prisma.adaptationLog.count({
       where: { userId: user.id, signal: "RESET" },
     });
-    assert.ok(after > before);
+    expect(after > before).toBeTruthy();
 
     const resetAgain = await resetAdaptationRecord(user.id);
-    assert.equal(resetAgain.ok, true);
+    expect(resetAgain.ok).toBe(true);
     if (!resetAgain.ok) return;
-    assert.equal(resetAgain.data.resetCount, 0);
+    expect(resetAgain.data.resetCount).toBe(0);
   });
 
   it("сброс ставит 1000 и не очищает ArticleState", async () => {
@@ -139,7 +137,7 @@ describe("предпочтения персонализации", { concurrency:
 
     await setCategoryWeightRecord(user.id, "technology", 1500);
     const result = await resetAdaptationRecord(user.id);
-    assert.equal(result.ok, true);
+    expect(result.ok).toBe(true);
     if (!result.ok) return;
 
     const preference = await prisma.userPreference.findUniqueOrThrow({
@@ -147,15 +145,15 @@ describe("предпочтения персонализации", { concurrency:
         userId_categoryId: { userId: user.id, categoryId: "technology" },
       },
     });
-    assert.equal(preference.weight, WEIGHT_INITIAL);
+    expect(preference.weight).toBe(WEIGHT_INITIAL);
 
     const state = await prisma.articleState.findUniqueOrThrow({
       where: {
         userId_articleId: { userId: user.id, articleId: article.id },
       },
     });
-    assert.ok(state.savedAt);
-    assert.ok(state.hiddenAt);
+    expect(state.savedAt).toBeTruthy();
+    expect(state.hiddenAt).toBeTruthy();
 
     await prisma.articleState.deleteMany({
       where: { userId: user.id, articleId: article.id },

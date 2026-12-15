@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { WEIGHT_INITIAL } from "./constants";
 import { rankArticles, type RankableArticle } from "./rank";
 
@@ -47,13 +46,13 @@ describe("rankArticles", () => {
       NOW,
     );
 
-    assert.equal(afterSignals[0]?.id, "t1");
+    expect(afterSignals[0]?.id).toBe("t1");
     const sportsIndex = afterSignals.findIndex((item) => item.id === "s2");
     const businessIndex = afterSignals.findIndex((item) => item.id === "b1");
-    assert.ok(businessIndex >= 0);
-    assert.ok(sportsIndex >= 0);
-    assert.ok(businessIndex < sportsIndex);
-    assert.ok(!afterSignals.some((item) => item.id === "s1"));
+    expect(businessIndex >= 0).toBeTruthy();
+    expect(sportsIndex >= 0).toBeTruthy();
+    expect(businessIndex < sportsIndex).toBeTruthy();
+    expect(!afterSignals.some((item) => item.id === "s1")).toBeTruthy();
   });
 
   it("не берёт больше пяти статей одной категории, пока хватает других", () => {
@@ -82,11 +81,11 @@ describe("rankArticles", () => {
       NOW,
     );
 
-    assert.equal(ranked.length, 12);
+    expect(ranked.length).toBe(12);
     const techCount = ranked.filter((item) => item.categoryId === "technology").length;
-    assert.equal(techCount, 5);
-    assert.ok(ranked.some((item) => item.categoryId === "science"));
-    assert.ok(ranked.some((item) => item.categoryId === "business"));
+    expect(techCount).toBe(5);
+    expect(ranked.some((item) => item.categoryId === "science")).toBeTruthy();
+    expect(ranked.some((item) => item.categoryId === "business")).toBeTruthy();
   });
 
   it("при равном счёте сортирует по дате и id", () => {
@@ -108,9 +107,6 @@ describe("rankArticles", () => {
       NOW,
     );
 
-    assert.deepEqual(
-      ranked.map((item) => item.id),
-      ["c", "a", "b"],
-    );
+    expect(ranked.map((item) => item.id)).toEqual(["c", "a", "b"],);
   });
 });

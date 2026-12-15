@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { eventFieldErrors, eventFieldsSchema } from "@/features/calendar/schema";
 import type { EventFormValues } from "@/features/calendar/types";
 
@@ -25,9 +24,9 @@ describe("схема события", () => {
   it("пустое название остаётся у поля и не проходит разбор", () => {
     const parsed = eventFieldsSchema(today).safeParse(values({ title: "   " }));
 
-    assert.equal(parsed.success, false);
+    expect(parsed.success).toBe(false);
     if (parsed.success) return;
-    assert.equal(eventFieldErrors(parsed.error).title, "Введите название.");
+    expect(eventFieldErrors(parsed.error).title).toBe("Введите название.");
   });
 
   it("конец раньше начала не проходит разбор", () => {
@@ -35,8 +34,8 @@ describe("схема события", () => {
       values({ endHour: 9, endMinute: 0 }),
     );
 
-    assert.equal(parsed.success, false);
+    expect(parsed.success).toBe(false);
     if (parsed.success) return;
-    assert.equal(eventFieldErrors(parsed.error).end, "Конец должен быть позже начала.");
+    expect(eventFieldErrors(parsed.error).end).toBe("Конец должен быть позже начала.");
   });
 });

@@ -91,7 +91,7 @@ docs/
 | Оболочка, общая для маршрутов | `src/components/layout/` |
 | Клиент Prisma, тип результата, поиск пользователя | `src/server/` |
 
-Тесты домена лежат рядом с функцией: `stats.test.ts` рядом со `stats.ts`. Фикстуры RSS — в `src/features/news/domain/fixtures/`.
+Тесты домена лежат рядом с функцией: `stats.test.ts` рядом со `stats.ts`. Component-тесты — рядом с UI: `*.test.tsx`. Интеграционные — `*.integration.test.ts` рядом с сервисом. Фикстуры RSS — в `src/features/news/domain/fixtures/`. Конфиг: `vitest.config.mts`.
 
 ## Слои
 
