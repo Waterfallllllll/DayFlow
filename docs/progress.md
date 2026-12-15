@@ -1,5 +1,24 @@
 # Прогресс
 
+## 2026-12-15 — Удаление неиспользуемых файлов
+
+Убраны дефолтные SVG из `public/`, stub `scripts/allow-server-only.cjs` после перехода на Vitest, учебные `preview.ts` у news/adaptation и неподключённый `components/ui/skeleton.tsx`. `scripts/empty.cjs` оставлен для алиаса `server-only` в тестах.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `public/file.svg` (удалён)
+- `public/globe.svg` (удалён)
+- `public/next.svg` (удалён)
+- `public/vercel.svg` (удалён)
+- `public/window.svg` (удалён)
+- `scripts/allow-server-only.cjs` (удалён)
+- `src/features/adaptation/preview.ts` (удалён)
+- `src/features/news/preview.ts` (удалён)
+- `src/components/ui/skeleton.tsx` (удалён)
+- `docs/progress.md`
+
 ## 2026-12-15 — CI на GitHub Actions
 
 Добавлен `.github/workflows/ci.yml`: на каждый push — lint, unit+component, миграции и seed, integration, build, e2e. В сервисе — PostgreSQL 16. В CI Playwright берёт Chromium; локально по-прежнему Chrome.
