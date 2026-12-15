@@ -14,8 +14,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     ...devices["Desktop Chrome"],
-    // Установленный Chrome: у Playwright Chromium на next dev ломается HMR/гидратация.
-    channel: "chrome",
+    // Локально — установленный Chrome: у Playwright Chromium на next dev ломается HMR.
+    // В CI поднимается next start, там достаточно bundled Chromium.
+    ...(process.env.CI ? {} : { channel: "chrome" as const }),
     baseURL,
     locale: "ru-RU",
     timezoneId: "Europe/Moscow",

@@ -1,5 +1,19 @@
 # Прогресс
 
+## 2026-12-15 — CI на GitHub Actions
+
+Добавлен `.github/workflows/ci.yml`: на каждый push — lint, unit+component, миграции и seed, integration, build, e2e. В сервисе — PostgreSQL 16. В CI Playwright берёт Chromium; локально по-прежнему Chrome.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `.github/workflows/ci.yml`
+- `playwright.config.ts`
+- `docs/TECHNICAL_SPECIFICATION.md`
+- `README.md`
+- `docs/progress.md`
+
 ## 2026-12-15 — Vitest, RTL и покрытие сценариев §20
 
 Перешли с `node:test` на Vitest 5 с проектами `unit` / `component` / `integration`. Добавлены component-тесты по ТЗ §20: отметка привычки со счётчиком и откатом, пустое название события, тост веса `1,00 → 1,18`, подтверждение удаления. Скрипты: `test`, `test:unit`, `test:component`, `test:integration`. Стек в §9 ТЗ обновлён (Vitest, RTL, user-event, jest-dom, jsdom).

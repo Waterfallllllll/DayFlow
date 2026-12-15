@@ -645,6 +645,7 @@ Lucide, размер по умолчанию 16 px, `strokeWidth` 1.75. В за�
 | React Testing Library, `@testing-library/user-event`, `@testing-library/jest-dom` | Component-тесты контролов с подменой Server Actions |
 | jsdom | DOM-окружение для component-проекта Vitest |
 | Playwright | Основной сценарий в браузере |
+| GitHub Actions (`.github/workflows/ci.yml`) | CI на каждый push: lint, unit, component, integration, e2e |
 | ESLint и Prettier | Уже существующий ESLint Next и единый формат |
 | Docker Compose | Локальный PostgreSQL |
 

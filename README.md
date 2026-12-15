@@ -75,4 +75,6 @@ DEMO_USER_EMAIL=demo@dayflow.local
 | `test:integration` | Vitest + PostgreSQL, сервисы без HTTP |
 | `test:e2e` | Playwright, основной сценарий 5.1 |
 
-Перед `test:integration` и `test:e2e` база из `DATABASE_URL` должна быть запущена и с миграциями. E2E перед прогоном делает `db:reset`, поднимает `next start` на порту 3000 и использует установленный Chrome (`channel: chrome`). Сначала соберите приложение: `npm run build`. Для отладки на `next dev` задайте `PLAYWRIGHT_WEB_SERVER=dev`.
+Перед `test:integration` и `test:e2e` база из `DATABASE_URL` должна быть запущена и с миграциями. E2E перед прогоном делает `db:reset`, поднимает `next start` на порту 3000 и локально использует установленный Chrome (`channel: chrome`). Сначала соберите приложение: `npm run build`. Для отладки на `next dev` задайте `PLAYWRIGHT_WEB_SERVER=dev`.
+
+CI: `.github/workflows/ci.yml` на каждый push поднимает PostgreSQL 16, гоняет `lint`, `test`, `test:integration`, `build` и `test:e2e` (в Actions — Chromium).
