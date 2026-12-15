@@ -75,7 +75,8 @@ describe("события календаря", () => {
     try {
       const found = await listEventsInRange(user.id, user.timezone, tomorrow, tomorrow);
       const event = found.find((item) => item.id === created.data.id);
-      expect(event).toBeTruthy();
+      expect(event).toBeDefined();
+      if (!event) return;
       expect(event.title).toBe(title);
       expect(event.description).toBe("заметка");
       expect(event.startHour).toBe(10);

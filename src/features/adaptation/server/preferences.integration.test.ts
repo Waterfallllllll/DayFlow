@@ -72,7 +72,8 @@ describe("предпочтения персонализации", () => {
       },
       orderBy: { createdAt: "desc" },
     });
-    expect(log).toBeTruthy();
+    expect(log).not.toBeNull();
+    if (!log) return;
     expect(log.appliedDelta).toBe(200);
     expect(log.oldWeight).toBe(WEIGHT_INITIAL);
     expect(log.newWeight).toBe(1200);

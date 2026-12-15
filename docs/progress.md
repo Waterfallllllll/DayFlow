@@ -1,5 +1,19 @@
 # Прогресс
 
+## 2026-12-15 — Сборка: типы в integration-тестах
+
+`next build` падал на `log`/`event` possibly null после `expect(...).toBeTruthy()`. Добавлены сужающие проверки; тестовые файлы и `e2e` исключены из `tsconfig` typecheck приложения.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/features/adaptation/server/preferences.integration.test.ts`
+- `src/features/news/server/articles.integration.test.ts`
+- `src/features/calendar/server/events.integration.test.ts`
+- `tsconfig.json`
+- `docs/progress.md`
+
 ## 2026-12-15 — CI: undici 8 и component-тесты на Node 20
 
 `jsdom` тянул `undici@8`, который падает на Node &lt; 22.19 (`decompress.js` / `bind`). В `package.json` override на `undici@^7`, в CI Node 22. `npm test` снова проходит unit и component.

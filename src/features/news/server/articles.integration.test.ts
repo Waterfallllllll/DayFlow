@@ -92,7 +92,8 @@ describe("сигнал статьи и вес", () => {
       },
       orderBy: { createdAt: "desc" },
     });
-    expect(log).toBeTruthy();
+    expect(log).not.toBeNull();
+    if (!log) return;
     expect(log.appliedDelta).toBe(180);
     expect(log.oldWeight).toBe(WEIGHT_INITIAL);
     expect(log.newWeight).toBe(1180);
