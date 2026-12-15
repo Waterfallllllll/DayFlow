@@ -12,7 +12,7 @@
 | UI | **React 19**, **TypeScript**, **Tailwind CSS 4**, Radix UI, Lucide |
 | Данные | **PostgreSQL 16**, **Prisma 7** (`@prisma/adapter-pg`), Zod |
 | Тесты | Vitest (unit / component / integration), Playwright (e2e) |
-| Инфра | Docker Compose (локальная БД), GitHub Actions (CI) |
+| Инфра | PostgreSQL 16 (Compose опционально), GitHub Actions (CI) |
 
 Отдельного backend-сервиса нет: один процесс Next.js пишет и читает PostgreSQL через Prisma.
 
@@ -32,28 +32,48 @@
 Перед стартом убедитесь, что установлено:
 
 1. **Node.js** ≥ 20.9 (удобнее 20.19+, 22.12+ или 24+; в CI — Node 22)
-2. **Docker Desktop** (или Docker Engine + Compose) — для PostgreSQL
+2. **PostgreSQL 16** — доступный по `DATABASE_URL`. Docker Compose удобен, но **не обязателен**: подойдёт локальный сервер или облачная база
 3. Для локального E2E — **Google Chrome**
 
 ## Быстрый старт
 
-Четыре шага от клона до открытой страницы:
+Четыре шага от клона до открытой страницы.
+
+### 1. PostgreSQL
+
+Нужна база, пользователь и пароль, совпадающие с `DATABASE_URL` (по умолчанию `dayflow` / `dayflow` / `dayflow` на `localhost:5432`).
+
+**Вариант A — Docker Compose** (если Docker уже установлен):
 
 ```bash
-# 1. Поднять PostgreSQL
 docker compose up -d
-#    или: npm run db:up
+# или: npm run db:up
+```
 
-# 2. Создать .env (нужен ДО npm install — postinstall читает DATABASE_URL)
+**Вариант B — без Docker:** поставьте PostgreSQL 16 сами и создайте пользователя, пароль и базу `dayflow`. Порт `5432` не должен быть занят другим экземпляром Postgres. Шаг `db:up` пропускается.
+
+### 2. Создать `.env`
+
+Файл нужен **до** `npm install`: `postinstall` читает `DATABASE_URL`.
+
+```bash
 copy .env.example .env          # Windows (cmd)
 # cp .env.example .env          # macOS / Linux / PowerShell
+```
 
-# 3. Зависимости, миграции, демо-данные
+Если база не `dayflow@localhost:5432`, поправьте `DATABASE_URL` в `.env`.
+
+### 3. Зависимости, миграции, демо-данные
+
+```bash
 npm install
 npm run db:migrate
 npm run db:seed
+```
 
-# 4. Запуск
+### 4. Запуск
+
+```bash
 npm run dev
 ```
 
@@ -71,7 +91,8 @@ npm start
 | Симптом | Что сделать |
 | --- | --- |
 | `prisma generate` / `npm install` падает на `DATABASE_URL` | Нет `.env` — скопируйте из `.env.example` и повторите |
-| Ошибка подключения к БД | Проверьте, что контейнер жив: `docker compose ps` |
+| `docker` is not recognized / не найден | Docker не установлен — это нормально; используйте локальный PostgreSQL (вариант B) |
+| Ошибка подключения к БД | Убедитесь, что Postgres слушает `DATABASE_URL`. При Compose: `docker compose ps`. Локальный сервер и контейнер оба хотят порт `5432` — одновременно не держите оба |
 | Пустые привычки / события / лента | Выполните `npm run db:seed` |
 | Данные «испорчены» после демо | `npm run db:reset` — очистка и повторный seed |
 
@@ -95,7 +116,7 @@ DEMO_USER_EMAIL=demo@dayflow.local
 
 | Переменная | Назначение |
 | --- | --- |
-| `DATABASE_URL` | Подключение Prisma и адаптера `pg` к базе Compose |
+| `DATABASE_URL` | Подключение Prisma и адаптера `pg` к PostgreSQL |
 | `DEMO_USER_EMAIL` | Почта демонстрационного пользователя; запись создаёт seed |
 
 ## Скрипты
@@ -105,7 +126,7 @@ DEMO_USER_EMAIL=demo@dayflow.local
 | `dev` | Режим разработки |
 | `build` / `start` | Сборка и запуск production-сервера |
 | `lint` | ESLint |
-| `db:up` | `docker compose up -d` |
+| `db:up` | `docker compose up -d` (опционально; без Docker не нужен) |
 | `db:migrate` | Применить миграции (`prisma migrate deploy`) |
 | `db:seed` | Идемпотентный seed |
 | `db:reset` | Очистить данные приложения и снова вызвать seed |

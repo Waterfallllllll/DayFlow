@@ -1,5 +1,17 @@
 # Прогресс
 
+## 2026-12-15 — README: PostgreSQL без обязательного Docker
+
+В README и ТЗ уточнено: обязателен PostgreSQL 16 по `DATABASE_URL`, Docker Compose — опциональный способ. Добавлены вариант без Docker, правка таблицы стека/требований и строки про «docker is not recognized».
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `README.md`
+- `docs/TECHNICAL_SPECIFICATION.md`
+- `docs/progress.md`
+
 ## 2026-12-15 — Сборка: типы в integration-тестах
 
 `next build` падал на `log`/`event` possibly null после `expect(...).toBeTruthy()`. Добавлены сужающие проверки; тестовые файлы и `e2e` исключены из `tsconfig` typecheck приложения.
