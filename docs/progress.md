@@ -1,5 +1,19 @@
 # Прогресс
 
+## 2026-12-15 — CI: undici 8 и component-тесты на Node 20
+
+`jsdom` тянул `undici@8`, который падает на Node &lt; 22.19 (`decompress.js` / `bind`). В `package.json` override на `undici@^7`, в CI Node 22. `npm test` снова проходит unit и component.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `package.json`
+- `package-lock.json`
+- `.github/workflows/ci.yml`
+- `README.md`
+- `docs/progress.md`
+
 ## 2026-12-15 — README: о проекте и запуск
 
 Переписан `README.md`: описание DayFlow, маршруты, стек, пошаговый локальный запуск, сценарий проверки, env, скрипты, RSS, тесты и CI.
