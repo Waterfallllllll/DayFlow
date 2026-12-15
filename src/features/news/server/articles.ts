@@ -1,8 +1,9 @@
 import "server-only";
 
 import { WEIGHT_INITIAL } from "@/features/adaptation/domain/constants";
+import { rankArticles } from "@/features/adaptation/domain/rank";
 import type { ArticleSignal } from "@/features/adaptation/domain/signal";
-import { savedArticles, visibleFeed } from "@/features/news/domain/feed";
+import { savedArticles } from "@/features/news/domain/feed";
 import type {
   ArticleFlags,
   ArticleSignalResult,
@@ -22,6 +23,7 @@ type ArticleRow = {
   categoryId: string;
   canonicalUrl: string;
   publishedAt: Date;
+  origin: "FEED" | "SEED";
   source: { name: string };
   states: {
     openedAt: Date | null;
@@ -76,6 +78,7 @@ async function loadWeights(userId: string): Promise<CategoryWeights> {
 }
 
 export async function loadRankedFeed(userId: string): Promise<RankedFeedPanel> {
+  const nowIso = new Date().toISOString();
   const [rows, weights, success] = await Promise.all([
     prisma.newsArticle.findMany({
       orderBy: [{ publishedAt: "desc" }, { id: "asc" }],
@@ -106,13 +109,34 @@ export async function loadRankedFeed(userId: string): Promise<RankedFeedPanel> {
     .map(toFeedItem)
     .filter((item): item is NewsFeedItem => item != null);
 
-  const feed = visibleFeed(items, (id) => {
-    const item = items.find((row) => row.id === id);
-    return Boolean(item?.flags.saved || item?.flags.hidden);
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const ranked = rankArticles(
+    rows.flatMap((row) => {
+      const item = toFeedItem(row);
+      if (!item) return [];
+      return [
+        {
+          id: item.id,
+          categoryId: item.category,
+          publishedAt: item.publishedAt,
+          read: item.flags.read,
+          hidden: item.flags.hidden,
+          saved: item.flags.saved,
+          seed: row.origin === "SEED",
+        },
+      ];
+    }),
+    weights,
+    nowIso,
+  );
+
+  const feed = ranked.flatMap((article) => {
+    const item = byId.get(article.id);
+    return item ? [item] : [];
   });
 
   const saved = savedArticles(items, (id) => {
-    const item = items.find((row) => row.id === id);
+    const item = byId.get(id);
     return Boolean(item?.flags.saved && !item.flags.hidden);
   });
 
@@ -208,7 +232,7 @@ function nextState(
 
 /**
  * Пишет состояние статьи и взаимодействие.
- * Пересчёт веса — точка applyUserSignal на следующих пунктах плана.
+ * Пересчёт веса через applyUserSignal — пункт 16 плана.
  */
 export async function recordArticleSignalForUser(
   userId: string,
@@ -268,7 +292,7 @@ export async function recordArticleSignalForUser(
       });
     }
 
-    // applyUserSignal подключается в пунктах 15–16.
+    // applyUserSignal подключается в пункте 16.
 
     return {
       state: {

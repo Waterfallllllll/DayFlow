@@ -3,12 +3,8 @@ import Link from "next/link";
 import { SkeletonRows } from "@/components/layout/skeleton-rows";
 import { Button } from "@/components/ui/button";
 import { AdaptationBoard } from "@/features/adaptation/components/adaptation-board";
-import type { AdaptationArticle } from "@/features/adaptation/types";
-import { getHomeClock } from "@/features/calendar/server/home-clock";
-import { NEWS_CATEGORY_LABEL } from "@/features/news/domain/labels";
-import { previewArticles } from "@/features/news/preview";
-import { NEWS_CATEGORY_KEYS } from "@/features/news/types";
-import { getViewer } from "@/server/user/viewer";
+import { getAdaptationSnapshot } from "@/features/adaptation/server/queries";
+import { isTimeZoneId } from "@/features/calendar/domain/time";
 
 export default function AdaptationPage() {
   return (
@@ -25,25 +21,21 @@ export default function AdaptationPage() {
 }
 
 async function AdaptationSection() {
-  const viewer = await getViewer();
-  const clock = await getHomeClock(viewer.timeZone);
-  const articles: AdaptationArticle[] = previewArticles(clock.nowIso).map((article) => ({
-    id: article.id,
-    title: article.title,
-    categoryId: article.category,
-    publishedAt: article.publishedAt,
-    seed: true,
-  }));
+  const snapshot = await getAdaptationSnapshot();
+  const timeZone = isTimeZoneId(snapshot.timeZone)
+    ? snapshot.timeZone
+    : "Europe/Moscow";
 
   return (
     <AdaptationBoard
-      categories={NEWS_CATEGORY_KEYS.map((id) => ({
-        id,
-        title: NEWS_CATEGORY_LABEL[id],
-      }))}
-      articles={articles}
-      nowIso={clock.nowIso}
-      timeZone={viewer.timeZone}
+      categories={snapshot.categories}
+      articles={snapshot.articles}
+      marks={snapshot.marks}
+      weights={snapshot.weights}
+      journal={snapshot.journal}
+      counters={snapshot.counters}
+      nowIso={snapshot.nowIso}
+      timeZone={timeZone}
     />
   );
 }

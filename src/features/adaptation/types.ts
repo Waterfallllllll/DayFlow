@@ -31,3 +31,23 @@ export type AdaptationCounter = {
   label: string;
   value: number;
 };
+
+export type AdaptationSnapshot = {
+  categories: AdaptationCategory[];
+  weights: Record<string, number>;
+  articles: AdaptationArticle[];
+  marks: Record<string, ArticleMark>;
+  journal: JournalEntry[];
+  counters: AdaptationCounter[];
+  nowIso: string;
+  timeZone: string;
+};
+
+export type WeightChangeResult = {
+  categoryId: string;
+  categoryTitle: string;
+  oldWeight: number;
+  newWeight: number;
+  reason: string;
+  clip: "NONE" | "STEP" | "DAILY_CAP" | "WEIGHT_BOUND";
+};

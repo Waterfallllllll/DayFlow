@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CLIP_DAILY_REDUCED, CLIP_DAILY_STOPPED, CLIP_WEIGHT_BOUND } from "./reasons";
-import { applySignal, applyWeightStep, roundHalfAwayFromZero } from "./signal";
+import { WEIGHT_INITIAL } from "./constants";
+import {
+  CLIP_DAILY_REDUCED,
+  CLIP_DAILY_STOPPED,
+  CLIP_WEIGHT_BOUND,
+  REASON_MANUAL,
+  REASON_RESET,
+} from "./reasons";
+import {
+  applyManualWeight,
+  applyResetWeight,
+  applySignal,
+  applyWeightStep,
+  roundHalfAwayFromZero,
+} from "./signal";
 
 const title = "Технологии";
 
@@ -85,5 +98,26 @@ describe("applySignal", () => {
     assert.equal(change.appliedDelta, 20);
     assert.equal(change.newWeight, 2500);
     assert.equal(change.clip, "WEIGHT_BOUND");
+  });
+});
+
+describe("MANUAL и RESET", () => {
+  it("игнорируют суточный лимит и ставят точное значение", () => {
+    const manual = applyManualWeight(1000, 1450);
+    assert.equal(manual.newWeight, 1450);
+    assert.equal(manual.appliedDelta, 450);
+    assert.equal(manual.clip, "NONE");
+    assert.equal(manual.reason, REASON_MANUAL);
+
+    const reset = applyResetWeight(1450);
+    assert.equal(reset.newWeight, WEIGHT_INITIAL);
+    assert.equal(reset.appliedDelta, WEIGHT_INITIAL - 1450);
+    assert.equal(reset.clip, "NONE");
+    assert.equal(reset.reason, REASON_RESET);
+  });
+
+  it("округляет ручной вес к шагу 50", () => {
+    assert.equal(applyManualWeight(1000, 1124).newWeight, 1100);
+    assert.equal(applyManualWeight(1000, 1125).newWeight, 1150);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
@@ -18,136 +18,158 @@ import {
 } from "@/features/adaptation/domain/weight";
 import { WeightSlider } from "@/features/adaptation/components/weight-slider";
 import {
-  PREVIEW_COUNTERS,
-  previewJournal,
-  previewMarks,
-  previewWeights,
-} from "@/features/adaptation/preview";
+  resetAdaptation,
+  setCategoryWeight,
+} from "@/features/adaptation/server/actions";
 import type {
   AdaptationArticle,
   AdaptationCategory,
+  AdaptationCounter,
   ArticleMark,
   JournalEntry,
 } from "@/features/adaptation/types";
-
-const PENDING_MS = 400;
+import { restoreHiddenArticles } from "@/features/news/server/actions";
 
 const RULE =
   "Сохранение и чтение усиливают категорию, скрытие ослабляет. Один жест меняет вес ограниченно. За сутки категория сдвигается не больше чем на 0,80. Сброс возвращает 1,00.";
 
+const ACTION_ERROR = "Не удалось выполнить действие. Повторите.";
+
 export function AdaptationBoard({
   categories,
   articles,
+  marks: initialMarks,
+  weights: initialWeights,
+  journal: initialJournal,
+  counters,
   nowIso,
   timeZone,
 }: {
   categories: AdaptationCategory[];
   articles: AdaptationArticle[];
+  marks: Record<string, ArticleMark>;
+  weights: Record<string, number>;
+  journal: JournalEntry[];
+  counters: AdaptationCounter[];
   nowIso: string;
   timeZone: TimeZoneId;
 }) {
-  const [weights, setWeights] = useState(() =>
-    previewWeights(categories.map((category) => category.id)),
-  );
-  const [marks, setMarks] = useState<Record<string, ArticleMark>>(() =>
-    previewMarks(articles),
-  );
-  const [journal, setJournal] = useState<JournalEntry[]>(() => previewJournal(nowIso));
+  const [weights, setWeights] = useState(initialWeights);
+  const [marks, setMarks] = useState(initialMarks);
+  const [journal, setJournal] = useState(initialJournal);
+  const [seenWeights, setSeenWeights] = useState(initialWeights);
+  const [seenJournal, setSeenJournal] = useState(initialJournal);
+  const [seenMarks, setSeenMarks] = useState(initialMarks);
   const [restoring, setRestoring] = useState(false);
-  const restoreTimer = useRef<number | null>(null);
 
-  useEffect(
-    () => () => {
-      if (restoreTimer.current !== null) window.clearTimeout(restoreTimer.current);
-    },
-    [],
-  );
+  if (initialWeights !== seenWeights) {
+    setSeenWeights(initialWeights);
+    setWeights(initialWeights);
+  }
+  if (initialJournal !== seenJournal) {
+    setSeenJournal(initialJournal);
+    setJournal(initialJournal);
+  }
+  if (initialMarks !== seenMarks) {
+    setSeenMarks(initialMarks);
+    setMarks(initialMarks);
+  }
 
   const rankedNow = rankArticles(withMarks(articles, marks), weights, nowIso).slice(
     0,
     COMPARISON_LIMIT,
   );
-  const initialWeights = Object.fromEntries(
+  const baselineWeights = Object.fromEntries(
     categories.map((category) => [category.id, WEIGHT_INITIAL]),
   );
   const rankedInitial = rankArticles(
     withMarks(articles, marks),
-    initialWeights,
+    baselineWeights,
     nowIso,
   ).slice(0, COMPARISON_LIMIT);
   const titleById = new Map(categories.map((category) => [category.id, category.title]));
 
-  function commitWeight(categoryId: string, next: number, previous: number): boolean {
+  async function commitWeight(categoryId: string, next: number): Promise<boolean> {
     const title = titleById.get(categoryId);
     if (!title) return false;
 
-    let changed = false;
-    setWeights((current) => {
-      if (current[categoryId] !== previous || current[categoryId] === next) return current;
-      changed = true;
-      return { ...current, [categoryId]: next };
-    });
-    if (!changed) return false;
+    const result = await setCategoryWeight({ categoryId, weight: next });
+    if (!result.ok) {
+      toast(result.error.message || ACTION_ERROR);
+      return false;
+    }
 
-    const createdAt = new Date().toISOString();
+    if (result.data.oldWeight === result.data.newWeight) return false;
+
+    setWeights((current) => ({ ...current, [categoryId]: result.data.newWeight }));
     setJournal((entries) =>
       [
         {
-          id: `manual-${categoryId}-${createdAt}`,
-          createdAt,
+          id: `manual-${categoryId}-${result.data.newWeight}-${Date.now()}`,
+          createdAt: new Date().toISOString(),
           categoryId,
-          oldWeight: previous,
-          newWeight: next,
-          reason: REASON_MANUAL,
+          oldWeight: result.data.oldWeight,
+          newWeight: result.data.newWeight,
+          reason: result.data.reason || REASON_MANUAL,
         },
         ...entries,
       ].slice(0, JOURNAL_LIMIT),
     );
-    toast(weightToast(title, previous, next, REASON_MANUAL));
+    toast(
+      weightToast(
+        title,
+        result.data.oldWeight,
+        result.data.newWeight,
+        result.data.reason || REASON_MANUAL,
+      ),
+    );
     return true;
   }
 
-  function restoreHidden() {
+  async function restoreHidden(): Promise<void> {
     if (restoring) return;
     setRestoring(true);
-    restoreTimer.current = window.setTimeout(() => {
-      restoreTimer.current = null;
-      setMarks((current) =>
-        Object.fromEntries(
-          Object.entries(current).map(([id, mark]) => [id, { ...mark, hidden: false }]),
-        ),
-      );
-      setRestoring(false);
-      toast("Скрытые материалы снова могут попасть в ленту. Веса не изменились.");
-    }, PENDING_MS);
+    try {
+      const result = await restoreHiddenArticles();
+      if (result.ok) {
+        setMarks((current) =>
+          Object.fromEntries(
+            Object.entries(current).map(([id, mark]) => [
+              id,
+              { ...mark, hidden: false },
+            ]),
+          ),
+        );
+        toast("Скрытые материалы снова могут попасть в ленту. Веса не изменились.");
+      } else {
+        toast(result.error.message || ACTION_ERROR);
+      }
+    } catch {
+      toast(ACTION_ERROR);
+    }
+    setRestoring(false);
   }
 
-  function resetWeights() {
+  function applyLocalReset() {
     const createdAt = new Date().toISOString();
-    let entries: JournalEntry[] = [];
-
-    setWeights((current) => {
-      entries = categories.flatMap((category) => {
-        const oldWeight = current[category.id] ?? WEIGHT_INITIAL;
-        if (oldWeight === WEIGHT_INITIAL) return [];
-
-        return [
-          {
-            id: `reset-${category.id}-${createdAt}`,
-            createdAt,
-            categoryId: category.id,
-            oldWeight,
-            newWeight: WEIGHT_INITIAL,
-            reason: REASON_RESET,
-          },
-        ];
-      });
-
-      return Object.fromEntries(
-        categories.map((category) => [category.id, WEIGHT_INITIAL]),
-      );
+    const entries = categories.flatMap((category) => {
+      const oldWeight = weights[category.id] ?? WEIGHT_INITIAL;
+      if (oldWeight === WEIGHT_INITIAL) return [];
+      return [
+        {
+          id: `reset-${category.id}-${createdAt}`,
+          createdAt,
+          categoryId: category.id,
+          oldWeight,
+          newWeight: WEIGHT_INITIAL,
+          reason: REASON_RESET,
+        },
+      ];
     });
 
+    setWeights(
+      Object.fromEntries(categories.map((category) => [category.id, WEIGHT_INITIAL])),
+    );
     if (entries.length > 0) {
       setJournal((existing) => [...entries, ...existing].slice(0, JOURNAL_LIMIT));
     }
@@ -169,13 +191,13 @@ export function AdaptationBoard({
             key={category.id}
             title={category.title}
             weight={weights[category.id] ?? WEIGHT_INITIAL}
-            onCommit={(next, previous) => commitWeight(category.id, next, previous)}
+            onCommit={(next) => commitWeight(category.id, next)}
           />
         ))}
       </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {PREVIEW_COUNTERS.map((counter) => (
+        {counters.map((counter) => (
           <div key={counter.id} className="min-w-0">
             <dt className="text-meta text-muted">{counter.label}</dt>
             <dd className="text-data-emphasis">{counter.value}</dd>
@@ -234,14 +256,22 @@ export function AdaptationBoard({
       </section>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" pending={restoring} onClick={restoreHidden}>
+        <Button
+          variant="secondary"
+          pending={restoring}
+          onClick={() => void restoreHidden()}
+        >
           Вернуть скрытые новости
         </Button>
         <ConfirmDialog
           title="Сбросить предпочтения?"
           description="Все веса вернутся к 1,00. Скрытые материалы останутся скрытыми."
           confirmLabel="Сбросить предпочтения"
-          onConfirm={resetWeights}
+          perform={async () => {
+            const result = await resetAdaptation();
+            return result.ok;
+          }}
+          onConfirm={applyLocalReset}
           trigger={<Button variant="danger">Сбросить предпочтения</Button>}
         />
       </div>
@@ -263,10 +293,7 @@ function ComparisonList({
       <h2 className="text-zone-title">{title}</h2>
       <ol className="mt-2">
         {articles.map((article, index) => (
-          <li
-            key={article.id}
-            className="flex gap-3 border-b border-border py-2"
-          >
+          <li key={article.id} className="flex gap-3 border-b border-border py-2">
             <span className="text-data text-muted">{index + 1}</span>
             <div className="min-w-0">
               <p className="text-row-title">{article.title}</p>

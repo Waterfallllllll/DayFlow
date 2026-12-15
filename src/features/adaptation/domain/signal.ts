@@ -3,6 +3,7 @@ import {
   LEARNING_RATE_DENOMINATOR,
   LEARNING_RATE_NUMERATOR,
   STEP_CLAMP,
+  WEIGHT_INITIAL,
   WEIGHT_MAX,
   WEIGHT_MIN,
 } from "@/features/adaptation/domain/constants";
@@ -11,12 +12,15 @@ import {
   CLIP_DAILY_STOPPED,
   CLIP_WEIGHT_BOUND,
   REASON_HIDE,
+  REASON_MANUAL,
   REASON_READ,
+  REASON_RESET,
   REASON_SAVE,
   REASON_UNHIDE,
   REASON_UNSAVE,
   openReason,
 } from "@/features/adaptation/domain/reasons";
+import { snapWeight } from "@/features/adaptation/domain/weight";
 
 export const ARTICLE_SIGNALS = ["OPEN", "READ", "SAVE", "UNSAVE", "HIDE", "UNHIDE"] as const;
 
@@ -129,4 +133,27 @@ export function applySignal(input: {
 
 export function shouldExplainWeight(change: AppliedSignal): boolean {
   return change.appliedDelta !== 0 || change.clip !== "NONE";
+}
+
+/** Прямая установка ползунка. Скорость и суточный лимит не применяются. */
+export function applyManualWeight(weight: number, nextRaw: number): AppliedSignal {
+  const next = snapWeight(nextRaw);
+  return {
+    oldWeight: weight,
+    newWeight: next,
+    appliedDelta: next - weight,
+    clip: "NONE",
+    reason: REASON_MANUAL,
+  };
+}
+
+/** Сброс к 1000. Скорость и суточный лимит не применяются. */
+export function applyResetWeight(weight: number): AppliedSignal {
+  return {
+    oldWeight: weight,
+    newWeight: WEIGHT_INITIAL,
+    appliedDelta: WEIGHT_INITIAL - weight,
+    clip: "NONE",
+    reason: REASON_RESET,
+  };
 }

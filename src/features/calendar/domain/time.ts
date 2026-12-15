@@ -178,6 +178,18 @@ function shiftCivilDate(isoDate: string, days: number): string {
   return `${nextYear}-${nextMonth}-${nextDay}`;
 }
 
+/** Полуинтервал текущих локальных суток в поясе человека: [start, end). */
+export function localDayBounds(
+  instant: Date,
+  timeZone: string,
+): { start: Date; end: Date } {
+  const day = formatIsoDate(instant, timeZone);
+  return {
+    start: zonedWallTime(day, 0, 0, timeZone),
+    end: zonedWallTime(shiftCivilDate(day, 1), 0, 0, timeZone),
+  };
+}
+
 /** Время публикации в поясе человека: «18:40», «вчера, 09:15» или «14 декабря, 18:40». */
 export function formatPublishedAt(
   publishedIso: string,

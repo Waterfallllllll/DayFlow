@@ -18,3 +18,6 @@ export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }
+
+/** Клиент интерактивной транзакции Prisma. */
+export type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];

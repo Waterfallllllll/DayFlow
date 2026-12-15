@@ -419,3 +419,35 @@ Prisma 7.10 не принимает `CHECK` в `schema.prisma`, поэтому �
 - `README.md`
 - `package.json`
 - `package-lock.json`
+
+## 2026-12-15 — Персонализация из базы
+
+Страница `/adaptation` читает веса, журнал, счётчики жестов и статьи для сравнения из PostgreSQL. Ползунок пишет `MANUAL` и строку журнала. Сброс ставит семь весов в 1000 и пишет журнал только для изменившихся категорий. «Вернуть скрытые» вызывает действие новостей без сдвига весов.
+
+Лента на главной ранжируется `rankArticles`: вес × свежесть × множитель прочтения, затем правило разнообразия. Готов `applyUserSignal` для транзакции жеста; подключение сигнала статьи к весу — следующий пункт плана.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/features/adaptation/schema.ts`
+- `src/features/adaptation/types.ts`
+- `src/features/adaptation/domain/signal.ts`
+- `src/features/adaptation/domain/signal.test.ts`
+- `src/features/adaptation/domain/rank.test.ts`
+- `src/features/adaptation/server/apply-user-signal.ts`
+- `src/features/adaptation/server/spent-today.ts`
+- `src/features/adaptation/server/preferences.ts`
+- `src/features/adaptation/server/preferences.integration.test.ts`
+- `src/features/adaptation/server/queries.ts`
+- `src/features/adaptation/server/actions.ts`
+- `src/features/adaptation/components/adaptation-board.tsx`
+- `src/features/adaptation/components/weight-slider.tsx`
+- `src/features/calendar/domain/time.ts`
+- `src/features/news/server/articles.ts`
+- `src/features/news/domain/feed.ts`
+- `src/app/adaptation/page.tsx`
+- `src/server/db.ts`
+- `scripts/allow-server-only.cjs`
+- `scripts/empty.cjs`
+- `eslint.config.mjs`

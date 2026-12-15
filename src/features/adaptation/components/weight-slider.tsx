@@ -10,8 +10,6 @@ import {
   weightRatio,
 } from "@/features/adaptation/domain/weight";
 
-const PENDING_MS = 400;
-
 function thumbStop(ratio: number): string {
   return `calc(${ratio} * (100% - var(--slider-thumb-size)) + (var(--slider-thumb-size) / 2))`;
 }
@@ -23,10 +21,9 @@ export function WeightSlider({
 }: {
   title: string;
   weight: number;
-  onCommit: (next: number, previous: number) => boolean;
+  onCommit: (next: number, previous: number) => Promise<boolean>;
 }) {
   const inputId = useId();
-  const timer = useRef<number | null>(null);
   const pendingRef = useRef(false);
   const [draft, setDraft] = useState(weight);
   const [pending, setPending] = useState(false);
@@ -39,27 +36,31 @@ export function WeightSlider({
   }
 
   useEffect(() => {
+    if (!pending) pendingRef.current = false;
+  }, [pending]);
+
+  useEffect(() => {
     return () => {
       pendingRef.current = false;
-      if (timer.current !== null) {
-        window.clearTimeout(timer.current);
-        timer.current = null;
-      }
     };
-  }, [weight]);
+  }, []);
 
-  function commit(next: number) {
-    if (pendingRef.current || next === weight || next === snapWeight(weight)) return;
+  async function commit(next: number) {
+    if (pendingRef.current || next === weight || next === snapWeight(weight)) {
+      return;
+    }
     pendingRef.current = true;
     setPending(true);
-    timer.current = window.setTimeout(() => {
-      timer.current = null;
-      const applied = onCommit(next, weight);
-      if (applied) return;
-      pendingRef.current = false;
-      setDraft(weight);
-      setPending(false);
-    }, PENDING_MS);
+    let applied = false;
+    try {
+      applied = await onCommit(next, weight);
+    } catch {
+      applied = false;
+    }
+    if (applied) return;
+    pendingRef.current = false;
+    setDraft(weight);
+    setPending(false);
   }
 
   return (
@@ -103,7 +104,7 @@ export function WeightSlider({
           onChange={(event) => {
             const next = snapWeight(Number(event.currentTarget.value));
             setDraft(next);
-            commit(next);
+            void commit(next);
           }}
         />
       </div>
