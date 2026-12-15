@@ -1,11 +1,18 @@
 import { addIsoDays, addIsoYears } from "@/features/calendar/domain/dates";
 import {
+  formatIsoDate,
+  hourInTimeZone,
+  minuteInTimeZone,
+  zonedWallTime,
+} from "@/features/calendar/domain/time";
+import {
   EVENT_CATEGORIES,
   GRID_END_HOUR,
   GRID_START_HOUR,
   MINUTE_STEPS,
   type CalendarEvent,
   type EventCategory,
+  type EventFormErrors,
   type EventFormValues,
 } from "@/features/calendar/types";
 
@@ -227,14 +234,6 @@ export function placeDay(events: readonly CalendarEvent[], iso: string): DayLayo
   return { allDay, timed, outside };
 }
 
-export type EventFormErrors = {
-  title?: string;
-  description?: string;
-  start?: string;
-  end?: string;
-  category?: string;
-};
-
 function isCategory(value: string): value is EventCategory {
   return EVENT_CATEGORIES.some((category) => category === value);
 }
@@ -323,6 +322,113 @@ export function formFromEvent(event: CalendarEvent): EventFormValues {
     endDate: event.endDate,
     endHour: event.endHour,
     endMinute: event.endMinute,
+  };
+}
+
+function plainInstant(value: Date): Date {
+  return new Date(value.getTime());
+}
+
+/** Стенные поля формы как UTC. «Весь день» — полуинтервал местных полуночей. */
+export function eventInstants(
+  event: EventFormValues,
+  timeZone: string,
+): { startsAt: Date; endsAt: Date } {
+  if (event.allDay) {
+    return {
+      startsAt: plainInstant(zonedWallTime(event.startDate, 0, 0, timeZone)),
+      endsAt: plainInstant(
+        zonedWallTime(addIsoDays(event.endDate, 1), 0, 0, timeZone),
+      ),
+    };
+  }
+
+  return {
+    startsAt: plainInstant(
+      zonedWallTime(event.startDate, event.startHour, event.startMinute, timeZone),
+    ),
+    endsAt: plainInstant(
+      zonedWallTime(event.endDate, event.endHour, event.endMinute, timeZone),
+    ),
+  };
+}
+
+export function eventFromInstants(
+  row: {
+    id: string;
+    title: string;
+    description: string | null;
+    allDay: boolean;
+    category: EventCategory;
+    startsAt: Date;
+    endsAt: Date;
+  },
+  timeZone: string,
+): CalendarEvent {
+  const startDate = formatIsoDate(row.startsAt, timeZone);
+  const endDate = formatIsoDate(row.endsAt, timeZone);
+
+  if (row.allDay) {
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description ?? "",
+      allDay: true,
+      category: row.category,
+      startDate,
+      startHour: 0,
+      startMinute: 0,
+      endDate: addIsoDays(endDate, -1),
+      endHour: 0,
+      endMinute: 0,
+    };
+  }
+
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description ?? "",
+    allDay: false,
+    category: row.category,
+    startDate,
+    startHour: hourInTimeZone(row.startsAt, timeZone),
+    startMinute: minuteInTimeZone(row.startsAt, timeZone),
+    endDate,
+    endHour: hourInTimeZone(row.endsAt, timeZone),
+    endMinute: minuteInTimeZone(row.endsAt, timeZone),
+  };
+}
+
+/** Событие пересекает включительный местный диапазон дней. */
+export function overlapsLocalRange(
+  event: Pick<
+    CalendarEvent,
+    | "allDay"
+    | "startDate"
+    | "startHour"
+    | "startMinute"
+    | "endDate"
+    | "endHour"
+    | "endMinute"
+  >,
+  startIso: string,
+  endIso: string,
+): boolean {
+  const rangeStart = civilMinutes(startIso, 0, 0);
+  const rangeEnd = civilMinutes(addIsoDays(endIso, 1), 0, 0);
+  const interval = eventInterval(event);
+  return interval.start < rangeEnd && interval.end > rangeStart;
+}
+
+/** Окно запроса с запасом в сутки, чтобы событие у полуночи не выпало из выборки. */
+export function bufferedRangeInstants(
+  startIso: string,
+  endIso: string,
+  timeZone: string,
+): { from: Date; to: Date } {
+  return {
+    from: plainInstant(zonedWallTime(addIsoDays(startIso, -1), 0, 0, timeZone)),
+    to: plainInstant(zonedWallTime(addIsoDays(endIso, 2), 0, 0, timeZone)),
   };
 }
 

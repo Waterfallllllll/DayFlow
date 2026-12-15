@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
+  useTransition,
   type FormEvent,
   type RefObject,
 } from "react";
@@ -22,12 +24,10 @@ import {
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { daysInMonth, joinIso, splitIso } from "@/features/calendar/domain/dates";
-import {
-  validateEventForm,
-  type EventFormErrors,
-} from "@/features/calendar/domain/events";
+import { eventFieldErrors, eventFieldsSchema } from "@/features/calendar/schema";
 import { formatClock } from "@/features/calendar/domain/time";
 import {
   EVENT_CATEGORIES,
@@ -36,11 +36,35 @@ import {
   MINUTE_STEPS,
   MONTH_LABELS,
   type EventCategory,
+  type EventFormErrors,
   type EventFormValues,
 } from "@/features/calendar/types";
+import type { ActionFailure } from "@/server/result";
 
 const choiceClassName =
   "flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-border px-3 text-body has-[:checked]:border-primary has-[:checked]:bg-surface-active";
+
+export type EventSaveFailure = {
+  fields?: EventFormErrors;
+  toast?: string;
+};
+
+export function eventSaveFailure(result: ActionFailure): EventSaveFailure {
+  const source = result.error.fieldErrors;
+  const fields: EventFormErrors = {
+    title: source?.title,
+    description: source?.description,
+    start: source?.start,
+    end: source?.end,
+    category: source?.category,
+  };
+
+  if (fields.title || fields.description || fields.start || fields.end || fields.category) {
+    return { fields };
+  }
+
+  return { toast: result.error.message };
+}
 
 export type EventDialogSession = {
   key: string;
@@ -76,11 +100,19 @@ export function EventDialog({
   onOpenChange: (open: boolean) => void;
   session: EventDialogSession | null;
   todayIso: string;
-  onSave: (values: EventFormValues) => void;
-  onDelete: (id: string) => void;
+  onSave: (values: EventFormValues) => Promise<EventSaveFailure | null>;
+  onDelete: (id: string) => Promise<boolean>;
 }) {
+  const pendingRef = useRef(false);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && pendingRef.current) return;
+        onOpenChange(next);
+      }}
+    >
       {session ? (
         <EventForm
           key={session.key}
@@ -88,6 +120,8 @@ export function EventDialog({
           eventId={session.eventId}
           initial={session.initial}
           todayIso={todayIso}
+          pendingRef={pendingRef}
+          onOpenChange={onOpenChange}
           onSave={onSave}
           onDelete={onDelete}
         />
@@ -101,6 +135,8 @@ function EventForm({
   eventId,
   initial,
   todayIso,
+  pendingRef,
+  onOpenChange,
   onSave,
   onDelete,
 }: {
@@ -108,23 +144,35 @@ function EventForm({
   eventId?: string;
   initial: EventFormValues;
   todayIso: string;
-  onSave: (values: EventFormValues) => void;
-  onDelete: (id: string) => void;
+  pendingRef: RefObject<boolean>;
+  onOpenChange: (open: boolean) => void;
+  onSave: (values: EventFormValues) => Promise<EventSaveFailure | null>;
+  onDelete: (id: string) => Promise<boolean>;
 }) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<EventFormErrors>({});
+  const [pending, setPending] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const startRef = useRef<HTMLSelectElement>(null);
   const endRef = useRef<HTMLSelectElement>(null);
+  const ticket = useRef(0);
   const formId = useId();
+  const [, startTransition] = useTransition();
   const editing = mode === "edit";
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const nextErrors = validateEventForm(values, todayIso);
-    setErrors(nextErrors);
+  useEffect(() => {
+    return () => {
+      ticket.current += 1;
+    };
+  }, []);
 
+  function setBusy(next: boolean) {
+    pendingRef.current = next;
+    setPending(next);
+  }
+
+  function focusErrors(nextErrors: EventFormErrors) {
     if (nextErrors.title) {
       titleRef.current?.focus();
       return;
@@ -137,12 +185,43 @@ function EventForm({
       startRef.current?.focus();
       return;
     }
-    if (nextErrors.end || nextErrors.category) {
-      endRef.current?.focus();
+    if (nextErrors.end || nextErrors.category) endRef.current?.focus();
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+
+    const parsed = eventFieldsSchema(todayIso).safeParse(values);
+    if (!parsed.success) {
+      const nextErrors = eventFieldErrors(parsed.error);
+      setErrors(nextErrors);
+      focusErrors(nextErrors);
       return;
     }
 
-    onSave(values);
+    const current = ticket.current;
+    const nextValues = parsed.data;
+    setBusy(true);
+    startTransition(async () => {
+      let failure: EventSaveFailure | null = null;
+      try {
+        failure = await onSave(nextValues);
+      } catch {
+        failure = { toast: "Не удалось выполнить действие. Повторите." };
+      }
+      if (current !== ticket.current) return;
+      setBusy(false);
+      if (!failure) {
+        onOpenChange(false);
+        return;
+      }
+      if (failure.fields) {
+        setErrors(failure.fields);
+        focusErrors(failure.fields);
+      }
+      if (failure.toast) toast(failure.toast);
+    });
   }
 
   function patch(partial: Partial<EventFormValues>) {
@@ -165,7 +244,15 @@ function EventForm({
   }
 
   return (
-    <DialogContent hideClose>
+    <DialogContent
+      hideClose
+      onEscapeKeyDown={(event) => {
+        if (pending) event.preventDefault();
+      }}
+      onPointerDownOutside={(event) => {
+        if (pending) event.preventDefault();
+      }}
+    >
       <DialogTitle>{editing ? "Изменить событие" : "Новое событие"}</DialogTitle>
       <DialogDescription className="sr-only">
         Название, время, категория и описание.
@@ -255,11 +342,14 @@ function EventForm({
           {editing && eventId ? (
             <DeleteEventButton
               title={values.title.trim() || "Событие"}
+              pending={pending}
               onDelete={() => onDelete(eventId)}
             />
           ) : null}
-          <DialogClose className={buttonClassName("secondary")}>Закрыть</DialogClose>
-          <Button type="submit" variant="primary">
+          <DialogClose className={buttonClassName("secondary")} disabled={pending}>
+            Закрыть
+          </DialogClose>
+          <Button type="submit" variant="primary" pending={pending}>
             Сохранить событие
           </Button>
         </DialogFooter>
@@ -422,19 +512,22 @@ function CategoryChoice({
 
 function DeleteEventButton({
   title,
+  pending,
   onDelete,
 }: {
   title: string;
-  onDelete: () => void;
+  pending: boolean;
+  onDelete: () => Promise<boolean>;
 }) {
   return (
     <ConfirmDialog
       title="Удалить событие?"
       description={`«${title}» пропадёт из календаря. В течение 8 секунд его можно вернуть.`}
       confirmLabel="Удалить событие"
-      onConfirm={onDelete}
+      perform={onDelete}
+      onConfirm={() => undefined}
       trigger={
-        <Button type="button" variant="danger" className="mr-auto">
+        <Button type="button" variant="danger" className="mr-auto" disabled={pending}>
           Удалить событие
         </Button>
       }

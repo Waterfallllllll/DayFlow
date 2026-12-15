@@ -11,6 +11,12 @@ export const TIME_ZONES = [
 
 export type TimeZoneId = (typeof TIME_ZONES)[number]["id"];
 
+const TIME_ZONE_IDS = new Set<string>(TIME_ZONES.map((zone) => zone.id));
+
+export function isTimeZoneId(value: string): value is TimeZoneId {
+  return TIME_ZONE_IDS.has(value);
+}
+
 export function greetingForHour(hour: number): string {
   if (hour >= 5 && hour <= 11) return "Доброе утро";
   if (hour >= 12 && hour <= 17) return "Добрый день";

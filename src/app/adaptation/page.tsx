@@ -8,7 +8,7 @@ import { getHomeClock } from "@/features/calendar/server/home-clock";
 import { NEWS_CATEGORY_LABEL } from "@/features/news/domain/labels";
 import { previewArticles } from "@/features/news/preview";
 import { NEWS_CATEGORY_KEYS } from "@/features/news/types";
-import { DEMO_TIMEZONE } from "@/server/user/demo-profile";
+import { getViewer } from "@/server/user/viewer";
 
 export default function AdaptationPage() {
   return (
@@ -25,7 +25,8 @@ export default function AdaptationPage() {
 }
 
 async function AdaptationSection() {
-  const clock = await getHomeClock(DEMO_TIMEZONE);
+  const viewer = await getViewer();
+  const clock = await getHomeClock(viewer.timeZone);
   const articles: AdaptationArticle[] = previewArticles(clock.nowIso).map((article) => ({
     id: article.id,
     title: article.title,
@@ -42,7 +43,7 @@ async function AdaptationSection() {
       }))}
       articles={articles}
       nowIso={clock.nowIso}
-      timeZone={DEMO_TIMEZONE}
+      timeZone={viewer.timeZone}
     />
   );
 }

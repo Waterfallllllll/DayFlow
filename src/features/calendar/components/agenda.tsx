@@ -4,7 +4,6 @@ import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { upcomingEvents } from "@/features/calendar/domain/events";
 import { agendaWhen } from "@/features/calendar/domain/labels";
 import { EventDialog } from "@/features/calendar/components/event-dialog";
 import { MiniMonth, WeekStrip } from "@/features/calendar/components/mini-month";
@@ -18,16 +17,15 @@ import {
 export function Agenda({
   className,
   todayIso,
-  hour,
-  minute,
+  events,
+  upcoming,
 }: {
   className: string;
   todayIso: string;
-  hour: number;
-  minute: number;
+  events: readonly CalendarEvent[];
+  upcoming: readonly CalendarEvent[];
 }) {
-  const calendar = useCalendarEvents(todayIso);
-  const upcoming = upcomingEvents(calendar.events, todayIso, hour, minute, 4);
+  const calendar = useCalendarEvents(knownEvents(events, upcoming));
 
   return (
     <section aria-labelledby="agenda-heading" className={className}>
@@ -35,10 +33,10 @@ export function Agenda({
         Ближайшее
       </h2>
       <div className="mt-4 hidden lg:block">
-        <MiniMonth todayIso={todayIso} events={calendar.events} />
+        <MiniMonth todayIso={todayIso} events={events} />
       </div>
       <div className="mt-4 lg:hidden">
-        <WeekStrip todayIso={todayIso} events={calendar.events} />
+        <WeekStrip todayIso={todayIso} events={events} />
       </div>
       {upcoming.length === 0 ? (
         <EmptyState
@@ -88,6 +86,16 @@ export function Agenda({
       />
     </section>
   );
+}
+
+function knownEvents(
+  events: readonly CalendarEvent[],
+  upcoming: readonly CalendarEvent[],
+): CalendarEvent[] {
+  const map = new Map<string, CalendarEvent>();
+  for (const event of events) map.set(event.id, event);
+  for (const event of upcoming) map.set(event.id, event);
+  return [...map.values()];
 }
 
 function CategoryLine({ category }: { category: CalendarEvent["category"] }) {

@@ -349,3 +349,42 @@ Prisma 7.10 не принимает `CHECK` в `schema.prisma`, поэтому �
 - `src/app/habits/[id]/page.tsx`
 - `package.json`
 - `package-lock.json`
+
+## 2026-12-15 — Календарь из базы
+
+Создание, правка и удаление события пишутся в PostgreSQL. Главная и `/calendar` читают одни и те же записи. Событие, созданное на завтра в 10:00, остаётся после обновления страницы, видно в ближайших и в неделе. Пустое название и конец раньше начала остаются у поля, диалог не закрывается. Удаление спрашивает подтверждение. «Отмена» оставляет событие. После согласия тост восемь секунд предлагает «Вернуть»: возврат создаёт новую запись с прежними полями.
+
+Имя и пояс сохраняются в `User`. Сервер сразу считает «сегодня», подписи событий и время ленты в выбранном поясе. Стенные 10:00 в Москве хранятся как 07:00Z и показываются как 10:00. Смена на UTC не переписывает мгновение: вечерний час виден как 16:00. Пояс возвращён к `Europe/Moscow`.
+
+Чужая запись по id не находится: чтение и изменение идут вместе с id демонстрационного пользователя. `userId` с клиента не принимается.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/app/page.tsx`
+- `src/app/calendar/page.tsx`
+- `src/app/adaptation/page.tsx`
+- `src/components/layout/settings-dialog.tsx`
+- `src/server/user/actions.ts`
+- `src/server/user/profile.ts`
+- `src/server/user/schema.ts`
+- `src/server/user/viewer.ts`
+- `src/features/calendar/schema.ts`
+- `src/features/calendar/schema.test.ts`
+- `src/features/calendar/types.ts`
+- `src/features/calendar/domain/dates.ts`
+- `src/features/calendar/domain/events.ts`
+- `src/features/calendar/domain/events.test.ts`
+- `src/features/calendar/domain/time.ts`
+- `src/features/calendar/domain/time.test.ts`
+- `src/features/calendar/server/actions.ts`
+- `src/features/calendar/server/events.ts`
+- `src/features/calendar/server/events.integration.test.ts`
+- `src/features/calendar/server/queries.ts`
+- `src/features/calendar/components/agenda.tsx`
+- `src/features/calendar/components/agenda-panel.tsx`
+- `src/features/calendar/components/calendar-board.tsx`
+- `src/features/calendar/components/event-dialog.tsx`
+- `src/features/calendar/components/use-calendar-events.ts`
+- `src/features/calendar/preview.ts`

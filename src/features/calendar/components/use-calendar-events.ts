@@ -1,19 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { acceptPreview } from "@/components/ui/preview-action";
 import { toast } from "@/components/ui/sonner";
-import {
-  blankEvent,
-  eventFromForm,
-  formFromEvent,
-} from "@/features/calendar/domain/events";
+import { eventSaveFailure, type EventSaveFailure } from "@/features/calendar/components/event-dialog";
+import { blankEvent, formFromEvent } from "@/features/calendar/domain/events";
 import type { EventDialogSession } from "@/features/calendar/components/event-dialog";
-import { previewEvents } from "@/features/calendar/preview";
+import { createEvent, deleteEvent, updateEvent } from "@/features/calendar/server/actions";
 import type { CalendarEvent, EventFormValues } from "@/features/calendar/types";
 
-export function useCalendarEvents(todayIso: string) {
-  const [events, setEvents] = useState<CalendarEvent[]>(() => previewEvents(todayIso));
+export function useCalendarEvents(events: readonly CalendarEvent[]) {
   const [flashId, setFlashId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<EventDialogSession | null>(null);
@@ -43,52 +38,56 @@ export function useCalendarEvents(todayIso: string) {
     setOpen(true);
   }
 
-  function save(values: EventFormValues) {
-    if (!session) return;
+  async function save(values: EventFormValues): Promise<EventSaveFailure | null> {
+    if (!session) return { toast: "Не удалось выполнить действие. Повторите." };
 
-    if (session.mode === "create") {
-      const id = crypto.randomUUID();
-      setEvents((current) => [...current, eventFromForm(values, id)]);
-      setFlashId(id);
-      toast("Событие создано");
-    } else if (session.eventId) {
-      const id = session.eventId;
-      setEvents((current) =>
-        current.map((event) => (event.id === id ? eventFromForm(values, id) : event)),
-      );
-      setFlashId(id);
-      toast("Событие обновлено");
+    if (session.mode === "edit" && !session.eventId) {
+      return { toast: "Не удалось выполнить действие. Повторите." };
     }
 
-    setOpen(false);
+    const result =
+      session.mode === "create"
+        ? await createEvent(values)
+        : await updateEvent({ id: session.eventId ?? "", ...values });
+
+    if (!result.ok) return eventSaveFailure(result);
+    setFlashId(result.data.id);
+    toast(session.mode === "create" ? "Событие создано" : "Событие обновлено");
+    return null;
   }
 
-  function remove(id: string) {
+  async function remove(id: string): Promise<boolean> {
     const event = events.find((item) => item.id === id);
-    if (!event) return;
+    if (!event) return false;
 
-    setEvents((current) => current.filter((item) => item.id !== id));
+    const snapshot = formFromEvent(event);
+    const result = await deleteEvent({ id });
+    if (!result.ok) return false;
+
     setOpen(false);
     toast("Событие удалено", {
       duration: 8000,
       action: {
         label: "Вернуть",
         onClick: () => {
-          if (!acceptPreview().ok) {
-            toast("Не удалось вернуть");
-            return;
-          }
-          const restoredId = crypto.randomUUID();
-          setEvents((current) => [...current, { ...event, id: restoredId }]);
-          setFlashId(restoredId);
-          toast("Событие возвращено");
+          void restore(snapshot);
         },
       },
     });
+    return true;
+  }
+
+  async function restore(values: EventFormValues) {
+    const result = await createEvent(values);
+    if (!result.ok) {
+      toast("Не удалось вернуть");
+      return;
+    }
+    setFlashId(result.data.id);
+    toast("Событие возвращено");
   }
 
   return {
-    events,
     flashId,
     open,
     setOpen,

@@ -42,6 +42,14 @@ export type CalendarEvent = {
 
 export type EventFormValues = Omit<CalendarEvent, "id">;
 
+export type EventFormErrors = {
+  title?: string;
+  description?: string;
+  start?: string;
+  end?: string;
+  category?: string;
+};
+
 export const MONTH_LABELS = [
   "январь",
   "февраль",

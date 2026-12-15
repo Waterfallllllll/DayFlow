@@ -6,23 +6,35 @@ import {
   newsZoneClassName,
   PageShell,
 } from "@/components/layout/page-shell";
-import { Agenda } from "@/features/calendar/components/agenda";
+import { AgendaPanel } from "@/features/calendar/components/agenda-panel";
 import { AgendaSkeleton } from "@/features/calendar/components/agenda-skeleton";
+import type { TimeZoneId } from "@/features/calendar/domain/time";
 import { getHomeClock } from "@/features/calendar/server/home-clock";
 import { HabitsSkeleton } from "@/features/habits/components/habits-skeleton";
 import { TodayHabits } from "@/features/habits/components/today-habits";
 import { NewsSkeleton } from "@/features/news/components/news-skeleton";
 import { RankedNews } from "@/features/news/components/ranked-news";
 import { DEMO_DISPLAY_NAME, DEMO_TIMEZONE } from "@/server/user/demo-profile";
+import { getViewer } from "@/server/user/viewer";
 
 export default function Home() {
   return (
+    <Suspense fallback={<HomeFallback />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  const viewer = await getViewer();
+
+  return (
     <PageShell
-      displayName={DEMO_DISPLAY_NAME}
-      timeZone={DEMO_TIMEZONE}
+      displayName={viewer.displayName}
+      timeZone={viewer.timeZone}
       clock={
         <Suspense fallback={<HomeClockFallback />}>
-          <HeaderClock />
+          <HeaderClock displayName={viewer.displayName} timeZone={viewer.timeZone} />
         </Suspense>
       }
     >
@@ -30,11 +42,25 @@ export default function Home() {
         <TodayHabitsSlot className={habitsZoneClassName} />
       </Suspense>
       <Suspense fallback={<AgendaSkeleton className={agendaZoneClassName} />}>
-        <AgendaSlot className={agendaZoneClassName} />
+        <AgendaPanel className={agendaZoneClassName} />
       </Suspense>
       <Suspense fallback={<NewsSkeleton className={newsZoneClassName} />}>
-        <NewsSlot className={newsZoneClassName} />
+        <NewsSlot className={newsZoneClassName} timeZone={viewer.timeZone} />
       </Suspense>
+    </PageShell>
+  );
+}
+
+function HomeFallback() {
+  return (
+    <PageShell
+      displayName={DEMO_DISPLAY_NAME}
+      timeZone={DEMO_TIMEZONE}
+      clock={<HomeClockFallback />}
+    >
+      <HabitsSkeleton className={habitsZoneClassName} />
+      <AgendaSkeleton className={agendaZoneClassName} />
+      <NewsSkeleton className={newsZoneClassName} />
     </PageShell>
   );
 }
@@ -43,36 +69,33 @@ async function TodayHabitsSlot({ className }: { className: string }) {
   return <TodayHabits className={className} />;
 }
 
-async function AgendaSlot({ className }: { className: string }) {
-  const clock = await getHomeClock(DEMO_TIMEZONE);
+async function NewsSlot({
+  className,
+  timeZone,
+}: {
+  className: string;
+  timeZone: TimeZoneId;
+}) {
+  const clock = await getHomeClock(timeZone);
 
-  return (
-    <Agenda
-      className={className}
-      todayIso={clock.isoDate}
-      hour={clock.hour}
-      minute={clock.minute}
-    />
-  );
+  return <RankedNews className={className} timeZone={timeZone} nowIso={clock.nowIso} />;
 }
 
-async function NewsSlot({ className }: { className: string }) {
-  const clock = await getHomeClock(DEMO_TIMEZONE);
-
-  return (
-    <RankedNews className={className} timeZone={DEMO_TIMEZONE} nowIso={clock.nowIso} />
-  );
-}
-
-async function HeaderClock() {
-  const clock = await getHomeClock(DEMO_TIMEZONE);
+async function HeaderClock({
+  displayName,
+  timeZone,
+}: {
+  displayName: string;
+  timeZone: TimeZoneId;
+}) {
+  const clock = await getHomeClock(timeZone);
 
   return (
     <HomeClock
       greeting={clock.greeting}
       dateLabel={clock.dateLabel}
       isoDate={clock.isoDate}
-      displayName={DEMO_DISPLAY_NAME}
+      displayName={displayName}
     />
   );
 }

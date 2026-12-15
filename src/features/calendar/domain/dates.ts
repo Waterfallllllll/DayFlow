@@ -104,6 +104,25 @@ export function weekIsoDates(anchorIso: string): string[] {
   );
 }
 
+/** Включительные местные границы видимой сетки, вместе с днями соседнего месяца. */
+export function visibleRange(
+  view: CalendarView,
+  anchorIso: string,
+): { start: string; end: string } {
+  if (view === "day") return { start: anchorIso, end: anchorIso };
+
+  if (view === "week") {
+    const days = weekIsoDates(anchorIso);
+    return { start: days[0] ?? anchorIso, end: days[6] ?? anchorIso };
+  }
+
+  const cells = monthCells(anchorIso);
+  return {
+    start: cells[0]?.iso ?? anchorIso,
+    end: cells[cells.length - 1]?.iso ?? anchorIso,
+  };
+}
+
 export function shiftAnchor(
   iso: string,
   view: CalendarView,

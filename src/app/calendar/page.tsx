@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { CalendarBoard } from "@/features/calendar/components/calendar-board";
 import { calendarHref, parseCalendarQuery } from "@/features/calendar/domain/query";
 import { getHomeClock } from "@/features/calendar/server/home-clock";
-import { DEMO_TIMEZONE } from "@/server/user/demo-profile";
+import { getEventsInRange } from "@/features/calendar/server/queries";
+import { visibleRange } from "@/features/calendar/domain/dates";
+import { getViewer } from "@/server/user/viewer";
 
 export default function CalendarPage({
   searchParams,
@@ -37,15 +39,24 @@ async function CalendarSection({
   }>;
 }) {
   const params = await searchParams;
-  const clock = await getHomeClock(DEMO_TIMEZONE);
+  const viewer = await getViewer();
+  const clock = await getHomeClock(viewer.timeZone);
   const query = parseCalendarQuery(params.view, params.date, clock.isoDate);
 
   if (!query.canonical) {
     redirect(calendarHref(query.date, query.view));
   }
 
+  const range = visibleRange(query.view, query.date);
+  const events = await getEventsInRange(range.start, range.end);
+
   return (
-    <CalendarBoard date={query.date} view={query.view} todayIso={clock.isoDate} />
+    <CalendarBoard
+      date={query.date}
+      view={query.view}
+      todayIso={clock.isoDate}
+      events={events}
+    />
   );
 }
 

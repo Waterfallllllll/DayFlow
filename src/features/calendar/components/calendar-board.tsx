@@ -12,6 +12,7 @@ import { useCalendarEvents } from "@/features/calendar/components/use-calendar-e
 import {
   CALENDAR_VIEWS,
   CALENDAR_VIEW_LABEL,
+  type CalendarEvent,
   type CalendarView,
 } from "@/features/calendar/types";
 
@@ -19,12 +20,14 @@ export function CalendarBoard({
   date,
   view,
   todayIso,
+  events,
 }: {
   date: string;
   view: CalendarView;
   todayIso: string;
+  events: readonly CalendarEvent[];
 }) {
-  const calendar = useCalendarEvents(todayIso);
+  const calendar = useCalendarEvents(events);
   const title = periodTitle(view, date);
 
   return (
@@ -82,7 +85,7 @@ export function CalendarBoard({
         <MonthGrid
           anchorIso={date}
           todayIso={todayIso}
-          events={calendar.events}
+          events={events}
           flashId={calendar.flashId}
           onEdit={calendar.openEdit}
         />
@@ -90,7 +93,7 @@ export function CalendarBoard({
         <TimeGrid
           days={view === "week" ? weekIsoDates(date) : [date]}
           todayIso={todayIso}
-          events={calendar.events}
+          events={events}
           flashId={calendar.flashId}
           onCreateAt={calendar.openCreate}
           onEdit={calendar.openEdit}
