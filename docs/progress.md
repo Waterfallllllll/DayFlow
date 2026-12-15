@@ -1,5 +1,16 @@
 # Прогресс
 
+## 2026-12-15 — README: о проекте и запуск
+
+Переписан `README.md`: описание DayFlow, маршруты, стек, пошаговый локальный запуск, сценарий проверки, env, скрипты, RSS, тесты и CI.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `README.md`
+- `docs/progress.md`
+
 ## 2026-12-15 — Удаление неиспользуемых файлов
 
 Убраны дефолтные SVG из `public/`, stub `scripts/allow-server-only.cjs` после перехода на Vitest, учебные `preview.ts` у news/adaptation и неподключённый `components/ui/skeleton.tsx`. `scripts/empty.cjs` оставлен для алиаса `server-only` в тестах.
