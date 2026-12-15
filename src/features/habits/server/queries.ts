@@ -6,7 +6,11 @@ import { formatIsoDate } from "@/features/calendar/domain/time";
 import { weekdayIndex } from "@/features/habits/domain/civil-date";
 import { isWeekdayScheduled } from "@/features/habits/domain/schedule";
 import { todayTotals } from "@/features/habits/domain/stats";
-import { listUserHabits, toHabitDraft } from "@/features/habits/server/records";
+import {
+  habitCompletionsInclude,
+  listUserHabits,
+  toHabitDraft,
+} from "@/features/habits/server/records";
 import type { HabitDetail, HabitTodayPanel } from "@/features/habits/types";
 import { prisma } from "@/server/db";
 import { getDemoUser } from "@/server/user/get-demo-user";
@@ -42,7 +46,7 @@ export async function getHabitDetail(id: string): Promise<HabitDetail | null> {
   const user = await getDemoUser();
   const row = await prisma.habit.findFirst({
     where: { id, userId: user.id },
-    include: { completions: { select: { completedOn: true } } },
+    include: habitCompletionsInclude(),
   });
 
   return row ? toHabitDraft(row) : null;

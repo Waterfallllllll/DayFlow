@@ -4,9 +4,8 @@ import { prisma } from "@/server/db";
 import { isoFromDbDate } from "@/features/habits/domain/db-date";
 import type { HabitDraft } from "@/features/habits/types";
 
-const habitInclude = {
-  completions: { select: { completedOn: true } },
-} as const;
+/** Серия в домене обходит не больше 400 дней — старше для UI не нужно. */
+export const COMPLETION_LOOKBACK_DAYS = 420;
 
 type HabitRow = {
   id: string;
@@ -19,6 +18,23 @@ type HabitRow = {
   position: number;
   completions: { completedOn: Date }[];
 };
+
+function completionLookbackSince(): Date {
+  const since = new Date();
+  since.setUTCDate(since.getUTCDate() - COMPLETION_LOOKBACK_DAYS);
+  since.setUTCHours(0, 0, 0, 0);
+  return since;
+}
+
+export function habitCompletionsInclude() {
+  return {
+    completions: {
+      where: { completedOn: { gte: completionLookbackSince() } },
+      select: { completedOn: true },
+      orderBy: { completedOn: "desc" as const },
+    },
+  };
+}
 
 export function toHabitDraft(row: HabitRow): HabitDraft {
   return {
@@ -38,7 +54,7 @@ export async function listUserHabits(userId: string): Promise<HabitDraft[]> {
   const rows = await prisma.habit.findMany({
     where: { userId },
     orderBy: { position: "asc" },
-    include: habitInclude,
+    include: habitCompletionsInclude(),
   });
 
   return rows.map(toHabitDraft);

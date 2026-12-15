@@ -1,4 +1,6 @@
 import "server-only";
+
+import { cache } from "react";
 import { io } from "next/cache";
 import {
   formatHomeDate,
@@ -8,7 +10,8 @@ import {
   minuteInTimeZone,
 } from "@/features/calendar/domain/time";
 
-export async function getHomeClock(timeZone: string) {
+/** Один снимок «сейчас» на запрос: шапка и лента не дублируют расчёт. */
+export const getHomeClock = cache(async (timeZone: string) => {
   await io();
   const now = new Date();
   const hour = hourInTimeZone(now, timeZone);
@@ -21,4 +24,4 @@ export async function getHomeClock(timeZone: string) {
     hour,
     minute: minuteInTimeZone(now, timeZone),
   };
-}
+});

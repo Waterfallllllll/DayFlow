@@ -1,6 +1,9 @@
 import "server-only";
 
-import { WEIGHT_INITIAL } from "@/features/adaptation/domain/constants";
+import {
+  CANDIDATE_POOL,
+  WEIGHT_INITIAL,
+} from "@/features/adaptation/domain/constants";
 import { rankArticles } from "@/features/adaptation/domain/rank";
 import {
   shouldExplainWeight,
@@ -9,8 +12,8 @@ import {
 import { applyUserSignal } from "@/features/adaptation/server/apply-user-signal";
 import { sumSpentToday } from "@/features/adaptation/server/spent-today";
 import { isTimeZoneId } from "@/features/calendar/domain/time";
-import { NEWS_CATEGORY_LABEL } from "@/features/news/domain/labels";
 import { savedArticles } from "@/features/news/domain/feed";
+import { NEWS_CATEGORY_LABEL } from "@/features/news/domain/labels";
 import type {
   ArticleFlags,
   ArticleSignalResult,
@@ -22,6 +25,10 @@ import type {
 import { NEWS_CATEGORY_KEYS } from "@/features/news/types";
 import { prisma, type PrismaTx } from "@/server/db";
 import { actionFail, actionOk, type ActionResult } from "@/server/result";
+
+/** Запас к пулу 40: скрытые и сохранённые отсекаются до ранга. */
+const RANK_SCAN_LIMIT = CANDIDATE_POOL * 2;
+const SAVED_LIST_LIMIT = 100;
 
 type ArticleRow = {
   id: string;
@@ -84,12 +91,60 @@ async function loadWeights(userId: string): Promise<CategoryWeights> {
   return weights;
 }
 
+async function loadSavedItems(userId: string): Promise<NewsFeedItem[]> {
+  const rows = await prisma.articleState.findMany({
+    where: {
+      userId,
+      savedAt: { not: null },
+      hiddenAt: null,
+    },
+    orderBy: { savedAt: "desc" },
+    take: SAVED_LIST_LIMIT,
+    select: {
+      openedAt: true,
+      readAt: true,
+      savedAt: true,
+      hiddenAt: true,
+      article: {
+        select: {
+          id: true,
+          title: true,
+          summary: true,
+          categoryId: true,
+          canonicalUrl: true,
+          publishedAt: true,
+          origin: true,
+          source: { select: { name: true } },
+        },
+      },
+    },
+  });
+
+  const items = rows.flatMap((row) => {
+    const item = toFeedItem({
+      ...row.article,
+      source: row.article.source,
+      states: [
+        {
+          openedAt: row.openedAt,
+          readAt: row.readAt,
+          savedAt: row.savedAt,
+          hiddenAt: row.hiddenAt,
+        },
+      ],
+    });
+    return item ? [item] : [];
+  });
+
+  return savedArticles(items, () => true);
+}
+
 export async function loadRankedFeed(userId: string): Promise<RankedFeedPanel> {
   const nowIso = new Date().toISOString();
-  const [rows, weights, success] = await Promise.all([
+  const [rows, weights, success, saved] = await Promise.all([
     prisma.newsArticle.findMany({
       orderBy: [{ publishedAt: "desc" }, { id: "asc" }],
-      take: 80,
+      take: RANK_SCAN_LIMIT,
       include: {
         source: { select: { name: true } },
         states: {
@@ -110,16 +165,18 @@ export async function loadRankedFeed(userId: string): Promise<RankedFeedPanel> {
       orderBy: { lastSuccessAt: "desc" },
       select: { lastSuccessAt: true },
     }),
+    loadSavedItems(userId),
   ]);
 
-  const items = rows
-    .map(toFeedItem)
-    .filter((item): item is NewsFeedItem => item != null);
+  const byId = new Map<string, NewsFeedItem>();
+  for (const row of rows) {
+    const item = toFeedItem(row);
+    if (item) byId.set(item.id, item);
+  }
 
-  const byId = new Map(items.map((item) => [item.id, item]));
   const ranked = rankArticles(
     rows.flatMap((row) => {
-      const item = toFeedItem(row);
+      const item = byId.get(row.id);
       if (!item) return [];
       return [
         {
@@ -142,11 +199,6 @@ export async function loadRankedFeed(userId: string): Promise<RankedFeedPanel> {
     return item ? [item] : [];
   });
 
-  const saved = savedArticles(items, (id) => {
-    const item = byId.get(id);
-    return Boolean(item?.flags.saved && !item.flags.hidden);
-  });
-
   return {
     items: feed,
     saved,
@@ -156,8 +208,7 @@ export async function loadRankedFeed(userId: string): Promise<RankedFeedPanel> {
 }
 
 export async function loadSavedArticles(userId: string): Promise<NewsFeedItem[]> {
-  const panel = await loadRankedFeed(userId);
-  return panel.saved;
+  return loadSavedItems(userId);
 }
 
 type StateStamp = {

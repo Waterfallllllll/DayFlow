@@ -2,9 +2,13 @@ import "server-only";
 
 import { io } from "next/cache";
 import {
+  CANDIDATE_POOL,
   JOURNAL_LIMIT,
   WEIGHT_INITIAL,
 } from "@/features/adaptation/domain/constants";
+
+/** Тот же запас, что у ленты: скрытые/сохранённые отсекаются до сравнения. */
+const COMPARISON_SCAN_LIMIT = CANDIDATE_POOL * 2;
 import { ensurePreferences } from "@/features/adaptation/server/preferences";
 import type {
   AdaptationArticle,
@@ -64,7 +68,7 @@ export async function loadAdaptationSnapshot(
     }),
     prisma.newsArticle.findMany({
       orderBy: [{ publishedAt: "desc" }, { id: "asc" }],
-      take: 80,
+      take: COMPARISON_SCAN_LIMIT,
       select: {
         id: true,
         title: true,

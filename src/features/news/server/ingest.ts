@@ -8,9 +8,7 @@ import {
   FEED_USER_AGENT,
   type FeedConfig,
 } from "@/features/news/config/feeds";
-import {
-  isTitleDuplicate,
-} from "@/features/news/domain/canonicalize";
+import { isTitleDuplicate } from "@/features/news/domain/canonicalize";
 import { parseFeedXml, type ParsedFeedItem } from "@/features/news/domain/parse-feed";
 import type { RefreshFeedsResult } from "@/features/news/types";
 import { Prisma } from "@/generated/prisma/client";
@@ -24,35 +22,32 @@ type SourceRow = {
 };
 
 async function ensureSources(): Promise<SourceRow[]> {
-  const rows: SourceRow[] = [];
-
-  for (const feed of FEED_CATALOG) {
-    const row = await prisma.newsSource.upsert({
-      where: { feedUrl: feed.feedUrl },
-      create: {
-        categoryId: feed.categoryId,
-        name: feed.name,
-        siteUrl: feed.siteUrl,
-        feedUrl: feed.feedUrl,
-        enabled: true,
-      },
-      update: {
-        categoryId: feed.categoryId,
-        name: feed.name,
-        siteUrl: feed.siteUrl,
-        enabled: true,
-      },
-      select: {
-        id: true,
-        name: true,
-        categoryId: true,
-        feedUrl: true,
-      },
-    });
-    rows.push(row);
-  }
-
-  return rows;
+  return Promise.all(
+    FEED_CATALOG.map((feed) =>
+      prisma.newsSource.upsert({
+        where: { feedUrl: feed.feedUrl },
+        create: {
+          categoryId: feed.categoryId,
+          name: feed.name,
+          siteUrl: feed.siteUrl,
+          feedUrl: feed.feedUrl,
+          enabled: true,
+        },
+        update: {
+          categoryId: feed.categoryId,
+          name: feed.name,
+          siteUrl: feed.siteUrl,
+          enabled: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          categoryId: true,
+          feedUrl: true,
+        },
+      }),
+    ),
+  );
 }
 
 async function lastGlobalSuccessAt(): Promise<Date | null> {
@@ -75,7 +70,11 @@ async function fetchFeedXml(feedUrl: string, remainingMs: number): Promise<strin
   }
 
   const response = await fetch(feedUrl, {
-    headers: { "User-Agent": FEED_USER_AGENT, Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" },
+    headers: {
+      "User-Agent": FEED_USER_AGENT,
+      Accept:
+        "application/rss+xml, application/atom+xml, application/xml, text/xml",
+    },
     signal: AbortSignal.timeout(timeout),
     cache: "no-store",
   });
@@ -87,27 +86,8 @@ async function fetchFeedXml(feedUrl: string, remainingMs: number): Promise<strin
   return response.text();
 }
 
-async function isKnownDuplicate(
-  sourceId: string,
-  item: ParsedFeedItem,
-): Promise<boolean> {
-  const byUrl = await prisma.newsArticle.findUnique({
-    where: { canonicalUrl: item.canonicalUrl },
-    select: { id: true },
-  });
-  if (byUrl) return true;
-
-  const byGuid = await prisma.newsArticle.findUnique({
-    where: {
-      sourceId_externalGuid: {
-        sourceId,
-        externalGuid: item.externalGuid,
-      },
-    },
-    select: { id: true },
-  });
-  if (byGuid) return true;
-
+/** Только titleKey: URL и guid закрывает unique + P2002 без лишних SELECT. */
+async function isTitleKeyDuplicate(item: ParsedFeedItem): Promise<boolean> {
   if (!item.titleKey) return false;
 
   const windowStart = new Date(
@@ -126,7 +106,9 @@ async function isKnownDuplicate(
     take: 20,
   });
 
-  return sameTitle.some((row) => isTitleDuplicate(row.publishedAt, item.publishedAt));
+  return sameTitle.some((row) =>
+    isTitleDuplicate(row.publishedAt, item.publishedAt),
+  );
 }
 
 async function insertItem(
@@ -134,7 +116,7 @@ async function insertItem(
   item: ParsedFeedItem,
   fetchedAt: Date,
 ): Promise<"added" | "duplicate"> {
-  if (await isKnownDuplicate(source.id, item)) return "duplicate";
+  if (await isTitleKeyDuplicate(item)) return "duplicate";
 
   try {
     await prisma.newsArticle.create({
@@ -209,7 +191,7 @@ async function ingestSource(
   }
 }
 
-/** Загрузка RSS по кнопке. Каждый источник коммитится отдельно. */
+/** Загрузка RSS по кнопке. Сеть параллельно; каждый источник коммитится отдельно. */
 export async function ingestFeeds(): Promise<RefreshFeedsResult> {
   const lastSuccess = await lastGlobalSuccessAt();
   if (
@@ -228,28 +210,42 @@ export async function ingestFeeds(): Promise<RefreshFeedsResult> {
   const byUrl = new Map(sources.map((row) => [row.feedUrl, row]));
   const started = Date.now();
 
+  const outcomes = await Promise.all(
+    FEED_CATALOG.map(async (feed) => {
+      const remaining = FEED_TOTAL_BUDGET_MS - (Date.now() - started);
+      const source = byUrl.get(feed.feedUrl);
+      if (!source) {
+        return {
+          added: 0,
+          skipped: 0,
+          error: "Источник не найден в базе.",
+          sourceName: feed.name,
+        };
+      }
+
+      if (remaining <= 0) {
+        return {
+          added: 0,
+          skipped: 0,
+          error: "Превышено общее время обновления.",
+          sourceName: feed.name,
+        };
+      }
+
+      const result = await ingestSource(source, feed, remaining);
+      return { ...result, sourceName: feed.name };
+    }),
+  );
+
   let added = 0;
   let skippedDuplicates = 0;
   const failures: RefreshFeedsResult["failures"] = [];
 
-  for (const feed of FEED_CATALOG) {
-    const remaining = FEED_TOTAL_BUDGET_MS - (Date.now() - started);
-    const source = byUrl.get(feed.feedUrl);
-    if (!source) continue;
-
-    if (remaining <= 0) {
-      failures.push({
-        sourceName: feed.name,
-        message: "Превышено общее время обновления.",
-      });
-      continue;
-    }
-
-    const result = await ingestSource(source, feed, remaining);
-    added += result.added;
-    skippedDuplicates += result.skipped;
-    if (result.error) {
-      failures.push({ sourceName: feed.name, message: result.error });
+  for (const outcome of outcomes) {
+    added += outcome.added;
+    skippedDuplicates += outcome.skipped;
+    if (outcome.error) {
+      failures.push({ sourceName: outcome.sourceName, message: outcome.error });
     }
   }
 

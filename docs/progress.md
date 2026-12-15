@@ -1,5 +1,25 @@
 # Прогресс
 
+## 2026-12-15 — Оценка оптимизации и точечные правки
+
+По навыку optimization-review: LCP ~1,6–1,8 с (TTFB ~1 с на `next dev`), CLS 0. Redis и кэш персональных чтений не внедрялись — против ТЗ. Сделаны безопасные правки без смены поведения продукта.
+
+Индекс `NewsArticle(titleKey, publishedAt)` ускоряет дедуп RSS. Ingest тянет фиды параллельно и не делает лишние SELECT по URL/guid до INSERT (P2002). Сохранённые читаются отдельным запросом по `ArticleState`, а не из окна свежих 80. Отметки привычек ограничены 420 днями. `getHomeClock` в `React.cache` на запрос.
+
+Новых переменных окружения нет. Схема базы: индекс `NewsArticle_titleKey_publishedAt_idx`.
+
+### Файлы
+
+- `prisma/schema.prisma`
+- `prisma/migrations/20261215140000_news_article_title_key_idx/migration.sql`
+- `src/features/news/server/articles.ts`
+- `src/features/news/server/ingest.ts`
+- `src/features/habits/server/records.ts`
+- `src/features/habits/server/queries.ts`
+- `src/features/calendar/server/home-clock.ts`
+- `src/features/adaptation/server/queries.ts`
+- `docs/progress.md`
+
 ## 2026-12-15 — Пустой скролл главной на высоком экране
 
 На `lg` + высота от 800 px список новостей раздувал `document.scrollHeight` сквозь `overflow-clip` у `main`, хотя холст уже был `100dvh`. На оболочку добавлен `contain-paint`: страница больше не даёт пустой прокрут, зоны привычек и ленты по-прежнему скроллятся внутри себя.

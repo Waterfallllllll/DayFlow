@@ -165,6 +165,7 @@ model NewsArticle {
   @@unique([sourceId, externalGuid])
   @@index([categoryId, publishedAt(sort: Desc)])
   @@index([publishedAt(sort: Desc)])
+  @@index([titleKey, publishedAt])
 }
 
 model ArticleState {
