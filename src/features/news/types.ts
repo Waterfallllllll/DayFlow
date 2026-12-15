@@ -33,3 +33,34 @@ export const EMPTY_ARTICLE_FLAGS: ArticleFlags = {
   saved: false,
   hidden: false,
 };
+
+export type NewsFeedItem = NewsArticleDraft & {
+  flags: ArticleFlags;
+};
+
+export type CategoryWeights = Record<NewsCategory, number>;
+
+export type RankedFeedPanel = {
+  items: NewsFeedItem[];
+  saved: NewsFeedItem[];
+  weights: CategoryWeights;
+  lastSuccessAt: string | null;
+};
+
+export type RefreshFeedsResult = {
+  added: number;
+  skippedDuplicates: number;
+  failures: { sourceName: string; message: string }[];
+  throttled: boolean;
+};
+
+export type ArticleSignalResult = {
+  state: ArticleFlags;
+  weightChange: null | {
+    categoryTitle: string;
+    oldWeight: number;
+    newWeight: number;
+    reason: string;
+    clip: "NONE" | "STEP" | "DAILY_CAP" | "WEIGHT_BOUND";
+  };
+};

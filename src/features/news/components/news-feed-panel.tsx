@@ -13,55 +13,101 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { acceptPreview } from "@/components/ui/preview-action";
 import { toast } from "@/components/ui/sonner";
-import {
-  shouldExplainWeight,
-  type AppliedSignal,
-  type ArticleSignal,
-} from "@/features/adaptation/domain/signal";
 import { formatMilliweight, weightToast } from "@/features/adaptation/domain/weight";
 import { formatPublishedAt, type TimeZoneId } from "@/features/calendar/domain/time";
+import { usePropState } from "@/features/habits/components/use-prop-state";
 import { ArticleRow } from "@/features/news/components/article-row";
-import { savedArticles, visibleFeed } from "@/features/news/domain/feed";
-import { applyCategorySignal, initialWeightLedger, type WeightLedger } from "@/features/news/domain/ledger";
 import { NEWS_CATEGORY_LABEL } from "@/features/news/domain/labels";
-import { previewArticles } from "@/features/news/preview";
 import {
-  EMPTY_ARTICLE_FLAGS,
+  recordArticleSignal,
+  refreshFeeds,
+} from "@/features/news/server/actions";
+import {
   NEWS_CATEGORY_KEYS,
   type ArticleFlags,
-  type NewsArticleDraft,
+  type ArticleSignalResult,
+  type CategoryWeights,
   type NewsCategory,
+  type NewsFeedItem,
 } from "@/features/news/types";
 
 const ACTION_ERROR = "Не удалось выполнить действие. Повторите.";
 
-const REFRESH_COOLDOWN_MS = 60_000;
-const REFRESH_PENDING_MS = 600;
-
 const chipClassName =
   "inline-flex h-7 cursor-pointer items-center rounded-sm px-2 text-caption";
+
+function byFreshness(left: NewsFeedItem, right: NewsFeedItem): number {
+  const byTime = right.publishedAt.localeCompare(left.publishedAt);
+  if (byTime !== 0) return byTime;
+  return left.id.localeCompare(right.id);
+}
+
+function withFlags(article: NewsFeedItem, flags: ArticleFlags): NewsFeedItem {
+  return { ...article, flags };
+}
+
+function syncLists(
+  items: NewsFeedItem[],
+  saved: NewsFeedItem[],
+  article: NewsFeedItem,
+  flags: ArticleFlags,
+): { items: NewsFeedItem[]; saved: NewsFeedItem[] } {
+  const next = withFlags(article, flags);
+  const withoutItems = items.filter((row) => row.id !== article.id);
+  const withoutSaved = saved.filter((row) => row.id !== article.id);
+
+  if (flags.hidden) {
+    return { items: withoutItems, saved: withoutSaved };
+  }
+
+  if (flags.saved) {
+    return {
+      items: withoutItems,
+      saved: [next, ...withoutSaved].sort(byFreshness),
+    };
+  }
+
+  return {
+    items: [next, ...withoutItems].sort(byFreshness).slice(0, 12),
+    saved: withoutSaved,
+  };
+}
 
 export function NewsFeedPanel({
   className,
   timeZone,
   nowIso,
+  items: initialItems,
+  saved: initialSaved,
+  weights: initialWeights,
 }: {
   className: string;
   timeZone: TimeZoneId;
   nowIso: string;
+  items: NewsFeedItem[];
+  saved: NewsFeedItem[];
+  weights: CategoryWeights;
 }) {
   const router = useRouter();
-  const [articles] = useState<NewsArticleDraft[]>(() => previewArticles(nowIso));
-  const [flags, setFlags] = useState<Record<string, ArticleFlags>>({});
-  const [ledger, setLedger] = useState<WeightLedger>(initialWeightLedger);
+  const [items, setItems] = usePropState(initialItems);
+  const [saved, setSaved] = usePropState(initialSaved);
+  const [weights] = usePropState(initialWeights);
   const [category, setCategory] = useState<NewsCategory | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [flashId, setFlashId] = useState<string | null>(null);
-  const refreshedAt = useRef<number | null>(null);
-  const flagsRef = useRef(flags);
-  const ledgerRef = useRef(ledger);
+  const pending = useRef(new Set<string>());
+  const itemsRef = useRef(items);
+  const savedRef = useRef(saved);
+  const hiddenRef = useRef(new Map<string, NewsFeedItem>());
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => {
+    savedRef.current = saved;
+  }, [saved]);
 
   useEffect(() => {
     if (!flashId) return;
@@ -69,48 +115,29 @@ export function NewsFeedPanel({
     return () => window.clearTimeout(timer);
   }, [flashId]);
 
-  useEffect(() => {
-    if (!refreshing) return;
-    const timer = window.setTimeout(() => {
-      refreshedAt.current = Date.now();
-      setRefreshing(false);
-      toast("Добавлено 0. Ошибок источников: 0");
-    }, REFRESH_PENDING_MS);
-    return () => window.clearTimeout(timer);
-  }, [refreshing]);
-
-  const excluded = (id: string) => {
-    const articleFlags = flags[id];
-    return Boolean(articleFlags?.saved || articleFlags?.hidden);
-  };
-  const feed = visibleFeed(articles, excluded);
   const shown = category
-    ? feed.filter((article) => article.category === category)
-    : feed;
-  const saved = savedArticles(
-    articles,
-    (id) => Boolean(flags[id]?.saved) && !flags[id]?.hidden,
-  );
+    ? items.filter((article) => article.category === category)
+    : items;
 
-  function articleFlags(id: string): ArticleFlags {
-    return flags[id] ?? EMPTY_ARTICLE_FLAGS;
+  function findArticle(id: string): NewsFeedItem | undefined {
+    return (
+      itemsRef.current.find((article) => article.id === id) ??
+      savedRef.current.find((article) => article.id === id) ??
+      hiddenRef.current.get(id)
+    );
   }
 
-  function writeFlags(next: Record<string, ArticleFlags>) {
-    flagsRef.current = next;
-    setFlags(next);
+  function writeLists(nextItems: NewsFeedItem[], nextSaved: NewsFeedItem[]) {
+    itemsRef.current = nextItems;
+    savedRef.current = nextSaved;
+    setItems(nextItems);
+    setSaved(nextSaved);
   }
 
-  function writeLedger(next: WeightLedger) {
-    ledgerRef.current = next;
-    setLedger(next);
-  }
-
-  function explain(category: NewsCategory, change: AppliedSignal) {
-    if (!shouldExplainWeight(change)) return;
+  function explainWeight(change: NonNullable<ArticleSignalResult["weightChange"]>) {
     toast(
       weightToast(
-        NEWS_CATEGORY_LABEL[category],
+        change.categoryTitle,
         change.oldWeight,
         change.newWeight,
         change.reason,
@@ -124,115 +151,142 @@ export function NewsFeedPanel({
     );
   }
 
-  function commitSignal(
+  async function applySignal(
     id: string,
-    category: NewsCategory,
-    signal: ArticleSignal,
-    patch: Partial<ArticleFlags>,
-  ): AppliedSignal | null {
-    const previousFlags = flagsRef.current;
-    const previousLedger = ledgerRef.current;
-    const current = previousFlags[id] ?? EMPTY_ARTICLE_FLAGS;
-    writeFlags({ ...previousFlags, [id]: { ...current, ...patch } });
-    const next = applyCategorySignal(previousLedger, category, signal);
-    if (!acceptPreview().ok) {
-      writeFlags(previousFlags);
-      writeLedger(previousLedger);
-      toast(ACTION_ERROR);
-      return null;
-    }
-    writeLedger(next.ledger);
-    return next.change;
-  }
-
-  function findArticle(id: string) {
-    return articles.find((article) => article.id === id);
-  }
-
-  function refresh() {
-    if (refreshing) return;
-    const now = Date.now();
-    if (
-      refreshedAt.current !== null &&
-      now - refreshedAt.current < REFRESH_COOLDOWN_MS
-    ) {
-      toast("Лента только что обновлялась");
-      return;
-    }
-    setRefreshing(true);
-  }
-
-  function openArticle(id: string): boolean {
-    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
-    if (current.opened) return true;
+    signal: "OPEN" | "READ" | "SAVE" | "UNSAVE" | "HIDE" | "UNHIDE",
+    optimistic: ArticleFlags,
+    restoreSaved = false,
+  ): Promise<boolean> {
+    if (pending.current.has(`${id}:${signal}`)) return false;
     const article = findArticle(id);
     if (!article) return false;
-    const change = commitSignal(id, article.category, "OPEN", { opened: true });
-    if (!change) return false;
-    explain(article.category, change);
+
+    const previousItems = itemsRef.current;
+    const previousSaved = savedRef.current;
+    pending.current.add(`${id}:${signal}`);
+
+    const optimisticLists = syncLists(
+      previousItems,
+      previousSaved,
+      article,
+      optimistic,
+    );
+    writeLists(optimisticLists.items, optimisticLists.saved);
+
+    const result = await recordArticleSignal({
+      articleId: id,
+      signal,
+      restoreSaved,
+    });
+    pending.current.delete(`${id}:${signal}`);
+
+    if (!result.ok) {
+      writeLists(previousItems, previousSaved);
+      toast(result.error.message || ACTION_ERROR);
+      return false;
+    }
+
+    const confirmed = syncLists(
+      previousItems,
+      previousSaved,
+      article,
+      result.data.state,
+    );
+    writeLists(confirmed.items, confirmed.saved);
+
+    if (result.data.weightChange) {
+      explainWeight(result.data.weightChange);
+    }
     return true;
   }
 
-  function markRead(id: string) {
-    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
-    if (current.read) return;
-    const article = findArticle(id);
-    if (!article) return;
-    const change = commitSignal(id, article.category, "READ", { read: true });
-    if (!change) return;
-    explain(article.category, change);
-  }
+  async function refresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    const result = await refreshFeeds();
+    setRefreshing(false);
 
-  function toggleSaved(id: string) {
-    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
-    const article = findArticle(id);
-    if (!article) return;
-    const nextSaved = !current.saved;
-    const change = commitSignal(
-      id,
-      article.category,
-      nextSaved ? "SAVE" : "UNSAVE",
-      { saved: nextSaved },
-    );
-    if (!change) return;
-    setFlashId(id);
-    explain(article.category, change);
-  }
-
-  function undoHide(id: string, previous: ArticleFlags) {
-    const article = findArticle(id);
-    if (!article) return;
-    const previousFlags = flagsRef.current;
-    const previousLedger = ledgerRef.current;
-    writeFlags({ ...previousFlags, [id]: previous });
-    const next = applyCategorySignal(previousLedger, article.category, "UNHIDE");
-    if (!acceptPreview().ok) {
-      writeFlags(previousFlags);
-      writeLedger(previousLedger);
-      toast(ACTION_ERROR);
+    if (!result.ok) {
+      toast(result.error.message || ACTION_ERROR);
       return;
     }
-    writeLedger(next.ledger);
-    setFlashId(id);
-    explain(article.category, next.change);
+
+    if (result.data.throttled) {
+      toast("Лента только что обновлялась");
+      return;
+    }
+
+    const failed = result.data.failures.length;
+    toast(`Добавлено ${result.data.added}. Ошибок источников: ${failed}`);
+    if (failed > 0) {
+      toast(
+        result.data.failures
+          .map((row) => `${row.sourceName}: ${row.message}`)
+          .join(" · "),
+      );
+    }
   }
 
-  function hide(id: string) {
-    const current = flagsRef.current[id] ?? EMPTY_ARTICLE_FLAGS;
-    if (current.hidden) return;
+  async function openArticle(id: string): Promise<boolean> {
+    const article = findArticle(id);
+    if (!article) return false;
+    if (article.flags.opened) return true;
+    return applySignal(id, "OPEN", { ...article.flags, opened: true });
+  }
+
+  async function markRead(id: string) {
+    const article = findArticle(id);
+    if (!article || article.flags.read) return;
+    await applySignal(id, "READ", { ...article.flags, read: true });
+  }
+
+  async function toggleSaved(id: string) {
     const article = findArticle(id);
     if (!article) return;
-    const change = commitSignal(id, article.category, "HIDE", {
+    const nextSaved = !article.flags.saved;
+    const ok = await applySignal(
+      id,
+      nextSaved ? "SAVE" : "UNSAVE",
+      { ...article.flags, saved: nextSaved, hidden: false },
+    );
+    if (ok) setFlashId(id);
+  }
+
+  async function undoHide(id: string, previous: ArticleFlags) {
+    const article = hiddenRef.current.get(id);
+    if (!article) return;
+    const ok = await applySignal(
+      id,
+      "UNHIDE",
+      { ...previous, hidden: false },
+      previous.saved,
+    );
+    if (!ok) return;
+    hiddenRef.current.delete(id);
+    setFlashId(id);
+  }
+
+  async function hide(id: string) {
+    const article = findArticle(id);
+    if (!article || article.flags.hidden) return;
+    const previous = article.flags;
+    hiddenRef.current.set(id, article);
+    const ok = await applySignal(id, "HIDE", {
+      ...article.flags,
       hidden: true,
       saved: false,
     });
-    if (!change) return;
-    explain(article.category, change);
+    if (!ok) {
+      hiddenRef.current.delete(id);
+      return;
+    }
     toast("Материал скрыт", {
       duration: 8000,
       action: {
         label: "Отменить",
-        onClick: () => undoHide(id, current),
+        onClick: () => {
+          void undoHide(id, previous);
+        },
       },
     });
   }
@@ -244,7 +298,13 @@ export function NewsFeedPanel({
           Новости
         </h2>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" pending={refreshing} onClick={refresh}>
+          <Button
+            variant="secondary"
+            pending={refreshing}
+            onClick={() => {
+              void refresh();
+            }}
+          >
             <span className="grid">
               <span
                 className={cn("col-start-1 row-start-1", refreshing && "invisible")}
@@ -274,8 +334,8 @@ export function NewsFeedPanel({
                     <ArticleRow
                       key={article.id}
                       article={article}
-                      flags={articleFlags(article.id)}
-                      weightLabel={formatMilliweight(ledger[article.category].weight)}
+                      flags={article.flags}
+                      weightLabel={formatMilliweight(weights[article.category])}
                       publishedLabel={formatPublishedAt(
                         article.publishedAt,
                         nowIso,
@@ -283,9 +343,15 @@ export function NewsFeedPanel({
                       )}
                       flash={flashId === article.id}
                       onOpen={() => openArticle(article.id)}
-                      onRead={() => markRead(article.id)}
-                      onToggleSaved={() => toggleSaved(article.id)}
-                      onHide={() => hide(article.id)}
+                      onRead={() => {
+                        void markRead(article.id);
+                      }}
+                      onToggleSaved={() => {
+                        void toggleSaved(article.id);
+                      }}
+                      onHide={() => {
+                        void hide(article.id);
+                      }}
                     />
                   ))}
                 </ul>
@@ -295,7 +361,11 @@ export function NewsFeedPanel({
         </div>
       </div>
       <div className={zoneScrollClassName}>
-        <div role="group" aria-label="Фильтр по категории" className="mt-4 flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label="Фильтр по категории"
+          className="mt-4 flex flex-wrap gap-2"
+        >
           {NEWS_CATEGORY_KEYS.map((key) => {
             const pressed = category === key;
             return (
@@ -305,7 +375,9 @@ export function NewsFeedPanel({
                 aria-pressed={pressed}
                 className={cn(
                   chipClassName,
-                  pressed ? "bg-surface-active text-on-surface" : "bg-neutral text-muted",
+                  pressed
+                    ? "bg-surface-active text-on-surface"
+                    : "bg-neutral text-muted",
                 )}
                 onClick={() => setCategory(pressed ? null : key)}
               >
@@ -315,7 +387,22 @@ export function NewsFeedPanel({
           })}
         </div>
         <p className="mt-2 text-meta text-muted">Фильтр не меняет предпочтения</p>
-        {category && shown.length === 0 ? (
+        {items.length === 0 ? (
+          <EmptyState
+            message="В ленте пока нет материалов."
+            action={
+              <Button
+                variant="secondary"
+                pending={refreshing}
+                onClick={() => {
+                  void refresh();
+                }}
+              >
+                Обновить ленту
+              </Button>
+            }
+          />
+        ) : category && shown.length === 0 ? (
           <EmptyState
             message="В текущей подборке нет материалов этой категории."
             action={
@@ -330,14 +417,24 @@ export function NewsFeedPanel({
               <ArticleRow
                 key={article.id}
                 article={article}
-                flags={articleFlags(article.id)}
-                weightLabel={formatMilliweight(ledger[article.category].weight)}
-                publishedLabel={formatPublishedAt(article.publishedAt, nowIso, timeZone)}
+                flags={article.flags}
+                weightLabel={formatMilliweight(weights[article.category])}
+                publishedLabel={formatPublishedAt(
+                  article.publishedAt,
+                  nowIso,
+                  timeZone,
+                )}
                 flash={flashId === article.id}
                 onOpen={() => openArticle(article.id)}
-                onRead={() => markRead(article.id)}
-                onToggleSaved={() => toggleSaved(article.id)}
-                onHide={() => hide(article.id)}
+                onRead={() => {
+                  void markRead(article.id);
+                }}
+                onToggleSaved={() => {
+                  void toggleSaved(article.id);
+                }}
+                onHide={() => {
+                  void hide(article.id);
+                }}
               />
             ))}
           </ul>

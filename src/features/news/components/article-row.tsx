@@ -25,7 +25,7 @@ export function ArticleRow({
   weightLabel: string;
   publishedLabel: string;
   flash: boolean;
-  onOpen: () => boolean;
+  onOpen: () => boolean | Promise<boolean>;
   onRead: () => void;
   onToggleSaved: () => void;
   onHide: () => void;
@@ -41,7 +41,12 @@ export function ArticleRow({
               rel="noopener noreferrer"
               className="text-row-title"
               onClick={(event) => {
-                if (!onOpen()) event.preventDefault();
+                event.preventDefault();
+                void Promise.resolve(onOpen()).then((ok) => {
+                  if (ok) {
+                    window.open(article.url, "_blank", "noopener,noreferrer");
+                  }
+                });
               }}
             >
               {article.title}

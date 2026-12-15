@@ -388,3 +388,34 @@ Prisma 7.10 не принимает `CHECK` в `schema.prisma`, поэтому �
 - `src/features/calendar/components/event-dialog.tsx`
 - `src/features/calendar/components/use-calendar-events.ts`
 - `src/features/calendar/preview.ts`
+
+## 2026-12-15 — Новости из базы и RSS
+
+Лента на главной читается из PostgreSQL: двенадцать самых свежих несохранённых и нескрытых статей. Резервный набор seed виден без сети. Кнопка «Обновить ленту» вызывает `ingestFeeds`: источники из `config/feeds.ts` запрашиваются последовательно с таймаутом 8 с и общим потолком 45 с. Дубликаты отсекаются по каноническому URL, паре «источник + guid» и нормализованному заголовку в окне трёх суток. Повтор чаще 60 секунд сеть не трогает. Тост показывает число добавленных и упавшие источники.
+
+Разбор RSS и Atom — `fast-xml-parser` без сети в тестах на фикстурах. HTML в заголовке и summary снимается до обычной строки. Жесты пишут `ArticleState` и `UserInteraction`; пересчёт веса ещё не подключён (`weightChange` пока `null`). Порядок ленты временный — по свежести, ранг персонализации на следующем пункте.
+
+Новых переменных окружения нет. Схема базы не менялась.
+
+### Файлы
+
+- `src/features/news/config/feeds.ts`
+- `src/features/news/domain/canonicalize.ts`
+- `src/features/news/domain/canonicalize.test.ts`
+- `src/features/news/domain/parse-feed.ts`
+- `src/features/news/domain/parse-feed.test.ts`
+- `src/features/news/domain/fixtures/sample-rss.xml`
+- `src/features/news/domain/fixtures/sample-atom.xml`
+- `src/features/news/server/ingest.ts`
+- `src/features/news/server/articles.ts`
+- `src/features/news/server/queries.ts`
+- `src/features/news/server/actions.ts`
+- `src/features/news/schema.ts`
+- `src/features/news/types.ts`
+- `src/features/news/components/ranked-news.tsx`
+- `src/features/news/components/news-feed-panel.tsx`
+- `src/features/news/components/article-row.tsx`
+- `prisma/seed.ts`
+- `README.md`
+- `package.json`
+- `package-lock.json`

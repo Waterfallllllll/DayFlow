@@ -32,6 +32,20 @@ npm run dev
 
 `npm run db:reset` очищает данные приложения в базе из `DATABASE_URL` и сразу вызывает seed. Журнал весов, отметки и состояния статей пропадают. Каталог, пользователь «Алекс», привычки и события возвращаются к начальным.
 
+Лента на главной читается из PostgreSQL (резервные статьи seed и материалы после «Обновить ленту»). Список RSS — `src/features/news/config/feeds.ts`, не пользовательский ввод. Проверенные без ключа источники:
+
+| Категория | Источник | URL |
+| --- | --- | --- |
+| Технологии | Habr | `https://habr.com/ru/rss/all/all/?fl=ru` |
+| Наука | N+1 | `https://nplus1.ru/rss` |
+| Бизнес | РБК | `https://rssexport.rbc.ru/rbcnews/news/30/full.rss` |
+| Культура | The Guardian Culture | `https://www.theguardian.com/culture/rss` |
+| Спорт | Спорт-Экспресс | `https://www.sport-express.ru/services/materials/news/se/` |
+| Мир | BBC World | `https://feeds.bbci.co.uk/news/world/rss.xml` |
+| Здоровье | WHO | `https://www.who.int/rss-feeds/news-english.xml` |
+
+Запасной фид технологий, если Habr недоступен: `https://hnrss.org/frontpage`. Sports.ru из среды проверки не резолвился, поэтому в конфиг не попал. Повторное нажатие чаще чем раз в 60 секунд сеть не вызывает.
+
 ## Переменные окружения
 
 `.env.example`:

@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { WEIGHT_INITIAL } from "../src/features/adaptation/domain/constants";
 import { formatIsoDate, zonedWallTime } from "../src/features/calendar/domain/time";
 import { DAILY_MASK } from "../src/features/habits/domain/schedule";
+import { titleKey } from "../src/features/news/domain/canonicalize";
 import {
   RESERVE_CATEGORIES,
   RESERVE_SOURCE_NAME,
@@ -83,15 +84,6 @@ function nextCivilDate(isoDate: string): string {
   const nextMonth = String(shifted.getUTCMonth() + 1).padStart(2, "0");
   const nextDay = String(shifted.getUTCDate()).padStart(2, "0");
   return `${nextYear}-${nextMonth}-${nextDay}`;
-}
-
-function titleKey(title: string): string {
-  return title
-    .toLocaleLowerCase("ru-RU")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 180);
 }
 
 function seedEvents(now: Date) {
